@@ -1,7 +1,7 @@
 // Sürüş: tüm sistemleri birbirine bağlayan oyun döngüsü (yönetmen, oyuncu, dünya, yaratıklar, kamera, ses).
 import * as THREE from '../../vendor/three.module.js';
 import {World,LW} from '../world/world.js';import {ZONES,BIOMES} from '../world/zones.js';import {Director} from './director.js';import {Player,autopilot,EYE,DUCK} from './player.js';
-import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,KIND,eyeMat} from './creatures.js';import {Kill,killer} from './kill.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
+import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,forge,eyeMat} from './creatures.js';import {killer} from './lore.js';import {Kill} from './kill.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
 import {Particles} from '../render/effects.js';import {U} from '../render/engine.js';import {S,save} from '../core/save.js';import {MIS} from './story.js';
 import {clamp,lerp,damp,smooth,rng,noise2} from '../core/util.js';
 // Trenin ön koltuktan görünen kısmı: çelik burun, emniyet barı ve ekibin feneri
@@ -47,9 +47,9 @@ export class Game{
   shoot(hit){const p=this.p,o=p.shot;this.a.play('near',0,.9);this.a.play('lane',0,.7);this.shotT=1;const w=this.w.path;const a=w.point(p.d+1.62,p.u*.45,.34,[0,0,0]),b=hit?w.point(o.d,0,.9,[0,0,0]):w.point(p.d+42,p.u*.4,1.2,[0,0,0]);const u=this.beam.material.uniforms;u.a.value.set(...a);u.b.value.set(...b);
     if(hit){this.ob.smash(o);this.a.at('shatter',b,1.2);this.st.over++;this.m.over++;this.bonus(15);this.cam.sh=Math.max(this.cam.sh,.3)}}
   bonus(n){this.st.score+=n*this.st.mult*(this.p.has('double')?2:1)}
-  die(why){this.deadT=0;this.why=why;this.killer=killer(this.p.hitK);this.kill=new Kill(this,this.killer)}
+  die(why){this.deadT=0;this.why=why;this.killer=killer(this.p.hitK,forge.ready(this.biome)?this.biome:0);this.killB=this.biome;this.kill=new Kill(this,this.killer)}
   // Yakındaki engelleri kaldır (yakalanma sahnesi ve dirilme için)
-  clearNear(){const p=this.p;for(const r of this.dir.rows)if(r.d<p.d+30&&r.d>p.d-20)for(const o of r.obs){const v=this.ob.live.get(o);if(v)this.ob.drop(v)}this.dir.rows=this.dir.rows.filter(r=>r.d>p.d+30)}
+  clearNear(){const p=this.p;for(const r of this.dir.rows)if(r.d<p.d+30&&r.d>p.d-20)for(const o of r.obs){const v=this.ob.live.get(o);if(v)this.ob.drop(v)}this.dir.rows=this.dir.rows.filter(r=>r.d>p.d+30);this.dir.items=this.dir.items.filter(i=>i.d>p.d+26)}
   finish(){this.over=true;const s=this.st;S.runs++;const rec=this.p.d>S.best;this.bank();this.ui.gameOver(this,rec)}
   // Kazanımları kalıcı kayda işle; yalnız son kayıttan beri artan kısmı ekler (dirilme/çıkış çift saymaz)
   bank(){if(this.mode=='menu'||this.mode=='ride'||!this.st)return;const s=this.st,b=this.bk||(this.bk={});for(const k of['shards','relic','key','artifact','crystal']){S[k]+=s[k]-(b[k]||0);b[k]=s[k]}const d=Math.round(this.p.d);S.dist+=d-(b.d||0);b.d=d;S.best=Math.max(S.best,d);S.bestScore=Math.max(S.bestScore,Math.round(s.score));save()}
@@ -58,14 +58,18 @@ export class Game{
     else if(K.startsWith('pw_')){const k=K.slice(3);this.p.pw[k]=({shield:18,ghost:5,boost:4.5,slow:5.5,magnet:9,double:12}[k])*(1+.18*(S.up[k]||0));this.a.play('power');this.ui.pop('pw_'+k);this.fx.emit({n:40,p:P,vs:6,life:.7,drag:1,size:.08,c:PWC[k].map(x=>x*2.4),kind:1})}
     else{this.a.play('relic');if(K=='crystal'){s.crystal++;this.energy=Math.min(3,this.energy+1)}else{s[K]++;this.m.relic++;this.bonus(150)}this.ui.pop(K);this.fx.emit({n:26,p:P,vs:4,life:.8,size:.06,c:[4,2.8,1],kind:1})}}
   // biyom/sahne geçişi
-  enter(first){const s=this.w.span(this.p.d);if(s.id!=this.zoneId){this.zoneId=s.id;if(s.b!==undefined&&s.b!==this.biome){const old=this.biome;this.biome=s.b;this.a.setBiome(s.b);this.hol.skin(s.b);this.m={shard:0,clean:0,escape:0,over:0,under:0,near:0,relic:0,boss:0};this.mdone=[];this.b1=this.p.d;if(this.mode!='menu'){this.st.maxB=Math.max(this.st.maxB,s.b);if(this.mode=='story'){S.chapter=Math.max(S.chapter,s.b);if(!S.set.free||s.b<S.unlocked)S.unlocked=Math.max(S.unlocked,Math.min(12,s.b+1));if(old>=0&&!S.logs.includes(old)){S.logs.push(old);this.ui.log(old)}save()}setTimeout(()=>this.ui.chapter(s.b,this.mode),first?900:300);if(!first)this.a.play('bell',0,.5)}}
+  enter(first){const s=this.w.span(this.p.d);if(s.id!=this.zoneId){this.zoneId=s.id;if(s.b!==undefined&&s.b!==this.biome){const old=this.biome;this.biome=s.b;this.a.setBiome(s.b);this.hol.skin(s.b);this.cre.b=s.b;this.cre.mk.uniforms.uRimC.value.copy(this.hol.m.uniforms.uRimC.value);forge.ensure(s.b);this.keep3(s);this.m={shard:0,clean:0,escape:0,over:0,under:0,near:0,relic:0,boss:0};this.mdone=[];this.b1=this.p.d;if(this.mode!='menu'){this.st.maxB=Math.max(this.st.maxB,s.b);if(this.mode=='story'){S.chapter=Math.max(S.chapter,s.b);if(!S.set.free||s.b<S.unlocked)S.unlocked=Math.max(S.unlocked,Math.min(12,s.b+1));if(old>=0&&!S.logs.includes(old)){S.logs.push(old);this.ui.log(old)}save()}setTimeout(()=>this.ui.chapter(s.b,this.mode),first?900:300);if(!first)this.a.play('bell',0,.5)}}
       if(s.end&&!this.ended){this.ended=1;if(!S.logs.includes(11))S.logs.push(11);save();this.ui.ending(this)}}}
+  // bellekte yalnız ilk, şimdiki ve sıradaki bölgenin yaratıkları kalır
+  keep3(s){const k=[0,s.b],q=this.w.spans.find(x=>x.i>s.i&&x.b!==undefined&&x.b!==s.b);if(q)k.push(q.b);if(this.lb!==undefined)k.push(this.lb);this.lb=s.b;this.cre.trim(k);forge.trim(k)}
   missions(){const L=MIS[this.biome];if(!L||this.mode=='menu'||this.mode=='ride')return;for(let i=0;i<3;i++){const q=L[i],id=this.biome+'_'+i;if((this.m[q.m]||0)>=q.n&&!this.mdone.includes(i)){this.mdone.push(i);const nw=!S.missions[id];S.missions[id]=1;const r=nw?60+this.biome*15:15;this.st.shards+=r;this.st.score+=500;this.ui.mission(q,r);this.a.play('unlock');save()}}}
   // Isınma kuyruğu: ilk karşılaşmada geometri üretip takılmamak için gelecek sahnelerin modelleri önceden hazırlanır
   warmZone(id){const W=this.warmed||(this.warmed=new Set()),Q=this.wq||(this.wq=[]);if(W.has(id))return;W.add(id);this.w.warm(ZONES[id],Q);warmObs(ZONES[id],Q)}
+  // sıradaki bölge yaklaşınca yaratıklarını arka planda yont
+  foresee(){const a=this.w.span(this.p.d);for(let i=a.i+1;i<a.i+3;i++){const q=this.w.spans[i];if(q?.b!==undefined&&!forge.ready(q.b))return forge.ensure(q.b)}}
   warmStep(ms){const t=performance.now();while(this.wq?.length&&performance.now()-t<ms)this.wq.shift()()}
   // Yükleme perdesi arkasında: seçilen bölümün tamamı
-  async warmStart(b,onP){for(const id of BIOMES[b].zones)this.warmZone(id);const n=this.wq.length||1;while(this.wq.length){this.warmStep(24);onP?.(1-this.wq.length/n);await new Promise(r=>setTimeout(r))}}
+  async warmStart(b,onP){let k=0;const f=forge.ensure(b,x=>k=x);for(const id of BIOMES[b].zones)this.warmZone(id);const n=this.wq.length||1;while(this.wq.length){this.warmStep(24);onP?.((1-this.wq.length/n)*.6+k*.4);await new Promise(r=>setTimeout(r))}await f;onP?.(1)}
   bot(on=true){this.auto=on}
   update(rdt){if(!this.w)return;const p=this.p,e=this.e,P=e.P;this.frame++;if(this.pause)rdt=0;rdt=Math.min(rdt,.05);
     this.hitT=Math.max(0,(this.hitT||0)-rdt);const slow=p.has('slow');const tsT=this.hitT>0?.28:this.kill&&this.kill.t>.8?.5:1;this.ts=damp(this.ts,tsT,this.hitT>0?40:7,rdt);const dt=rdt*this.ts;U.uTime.value+=dt*(slow?.6:1);
@@ -77,7 +81,7 @@ export class Game{
     if(this.kill){if(!this.over&&rdt>0)this.kill.step(rdt)}else if(this.mode!='menu'&&this.mode!='ride')this.hol.update(p,dt,k=>{if(k=='escape'){this.m.escape++;this.st.escape++;this.ui.pop('escape');this.bonus(200)}else if(k=='seen'&&!this.seen){this.seen=1;this.ui.pop('seen')}});else this.hol.g.visible=false;
     this.ambient(dt);this.camera(rdt);const dark=smooth(.5,.12,this.w.env?.amS[1]||0);this.w.pv=(this.w.pv||new THREE.Vector3()).set(0,0,-p.v);this.w.fogMul=1;
     this.flareT=Math.max(0,(this.flareT||0)-rdt*.8);const lp=this.w.path.point(p.d+5.5,p.u*.4,2.0,[0,0,0]),lk=.8+1.5*Math.max(this.w.env?.encl||0,dark)+this.flareT*14+this.shotT*3;this.w.torch={x:lp[0],y:lp[1],z:lp[2],r:15+this.flareT*34+this.shotT*10,c:[2.3*lk,1.55*lk,.85*lk]};this.kill?.light(this.w.torch);this.shotT=Math.max(0,this.shotT-rdt*5);this.beam.visible=this.shotT>0;this.beam.material.uniforms.uA.value=this.shotT;
-    if(!this.wq?.length){const a=this.w.span(p.d).i,q=this.w.spans[a+1];if(q)this.warmZone(q.z.id)}else if(this.frame%3==0)this.warmStep(1);
+    if((this.frame&63)==0&&this.mode!='menu')this.foresee();if(!this.wq?.length){const a=this.w.span(p.d).i,q=this.w.spans[a+1];if(q)this.warmZone(q.z.id)}else if(this.frame%3==0)this.warmStep(1);
     this.w.update(p.d,dt,false);this.fx.flush();const sp=this.w.path.point(p.d+11,0,0,[0,0,0]);e.aimSun(...sp);
     // ekran efektleri
     const near=this.hol.near,v=p.v,mb=S.set.blur;const bl=(this.mode=='menu'?0:clamp((v-13)/18)*.085+(p.has('boost')?.08:0)+(this.ob.shake>.6?.02:0))*mb;P.blur.value=damp(P.blur.value,bl,5,rdt);P.danger.value=damp(P.danger.value,this.mode=='menu'?0:this.kill?.3:near*.75,3,rdt);P.slow.value=damp(P.slow.value,slow?1:0,5,rdt);

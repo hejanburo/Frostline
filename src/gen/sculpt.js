@@ -22,11 +22,13 @@ export function sculpt(prims,res,bones,names,{fold}={}){
     const Qd=(a,b,c,d,f)=>{if(a<0||b<0||c<0||d<0)return;f?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c)};
     if(s!=F[q+sx]<0)Qd(id[q-sy-sz],id[q-sz],id[q],id[q-sy],s);if(s!=F[q+sy]<0)Qd(id[q-sx-sz],id[q-sx],id[q],id[q-sz],s);if(s!=F[q+sz]<0)Qd(id[q-sx-sy],id[q-sy],id[q],id[q-sx],s)}
   const nv=P.length/3,smp=(x,y,z)=>{x=(x-o[0])/res;y=(y-o[1])/res;z=(z-o[2])/res;const X=clamp(x|0,0,nx-2),Y=clamp(y|0,0,ny-2),Z=clamp(z|0,0,nz-2),u=x-X,v=y-Y,w=z-Z,q=X+Y*sy+Z*sz;const l=(a,b,t)=>a+(b-a)*t;return l(l(l(F[q],F[q+1],u),l(F[q+sy],F[q+sy+1],u),v),l(l(F[q+sz],F[q+sz+1],u),l(F[q+sy+sz],F[q+sy+sz+1],u),v),w)};
-  const N=new Float32Array(nv*3),T=new Uint8Array(nv*4),M=new Float32Array(nv*4),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),solid=prims.filter(p=>!p.cut);
+  const N=new Float32Array(nv*3),T=new Uint8Array(nv*4),M=new Float32Array(nv*4),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),solid=prims.filter(p=>!p.cut),cuts=prims.filter(p=>p.cut&&p.m);
   for(let v=0;v<nv;v++){let x=P[v*3],y=P[v*3+1],z=P[v*3+2];const h=res;let gx=smp(x+h,y,z)-smp(x-h,y,z),gy=smp(x,y+h,z)-smp(x,y-h,z),gz=smp(x,y,z+h)-smp(x,y,z-h),l=Math.hypot(gx,gy,gz)||1;gx/=l;gy/=l;gz/=l;
-    let bd=9,bp=solid[0];for(const p of solid){if(x<p.e[0][0]-.1*1||x>p.e[0][1]+.1||y<p.e[1][0]-.1||y>p.e[1][1]+.1)continue;const d=sd(p,x,y,z)-(p.pri||0);if(d<bd){bd=d;bp=p}}
+    let bd=9,bp=solid[0],br=9;for(const p of solid){if(x<p.e[0][0]-.1*1||x>p.e[0][1]+.1||y<p.e[1][0]-.1||y>p.e[1][1]+.1)continue;const r=sd(p,x,y,z),d=p.win?Math.abs(r)<res*.8?-9:9:r-(p.pri||0);if(d<bd){bd=d;bp=p;br=r}}
+    // oyulmuş boşluğun iç yüzü (göz çukuru, ağız, kukuleta) oyan parçanın malzemesini alır
+    let cm=null;if(br<-res*.7)for(const p of cuts)if(Math.abs(sd(p,x,y,z))<Math.max(res,(p.k||0)*.6)){cm=p.m;break}
     if(fold){const f=fold(x,y,z,bp);if(f){P[v*3]+=gx*f;P[v*3+1]+=gy*f;P[v*3+2]+=gz*f;const e=.012,fx=fold(x+e,y,z,bp)-f,fy=fold(x,y+e,z,bp)-f,fz=fold(x,y,z+e,bp)-f;gx-=fx/e;gy-=fy/e;gz-=fz/e;l=Math.hypot(gx,gy,gz);gx/=l;gy/=l;gz/=l}}
-    N.set([gx,gy,gz],v*3);const m=bp.m,c=typeof m.c=='function'?m.c(x,y,z,[gx,gy,gz]):m.c;for(let i=0;i<3;i++)T[v*4+i]=clamp(c[i]/2)*255;T[v*4+3]=clamp(c[3]??m.e??0)*255;M.set([m.l||0,m.t||0,m.cov||0,m.ice||0],v*4);
+    N.set([gx,gy,gz],v*3);const m=cm||bp.m,c=typeof m.c=='function'?m.c(x,y,z,[gx,gy,gz]):m.c;for(let i=0;i<3;i++)T[v*4+i]=clamp(c[i]/2)*255;T[v*4+3]=clamp(c[3]??m.e??0)*255;M.set([m.l||0,m.t||0,m.cov||0,m.ice||0],v*4);
     if(bones){const w=[];for(const bn of bp.bs){const s=bones[bn].seg,ax=s[3]-s[0],ay=s[4]-s[1],az=s[5]-s[2],t=clamp(((x-s[0])*ax+(y-s[1])*ay+(z-s[2])*az)/(ax*ax+ay*ay+az*az+1e-9));const d=Math.hypot(x-s[0]-ax*t,y-s[1]-ay*t,z-s[2]-az*t)/(s[6]||1);w.push([1/(d**5+1e-7),names.indexOf(bn)])}
       w.sort((a,b)=>b[0]-a[0]);let S=0;for(let i=0;i<4&&i<w.length;i++)S+=w[i][0];for(let i=0;i<4&&i<w.length;i++){SI[v*4+i]=w[i][1];SW[v*4+i]=w[i][0]/S}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('tint',new THREE.BufferAttribute(T,4,true));g.setAttribute('mat',new THREE.BufferAttribute(M,4));

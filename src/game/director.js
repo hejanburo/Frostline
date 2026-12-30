@@ -32,7 +32,7 @@ export class Director{
     this.d=d+gap}
   isBoss(s,k){return (s.z.id=='pass'||(s.z.biome&&k>.76))&&k<.97&&!this.o.noBoss}
   make(d,v,df,z,s,k,boss){const r=this.r,cells=[null,null,null],obs=[];let first;
-    if(boss&&r.chance(.62))first=z.id=='hollow'&&r.chance(.4)?'hslam':'slam';else if(z.cre.length&&r.chance(.20+.12*df))first=r.pick(z.cre);else{first=r.pick(z.obs);if(this.last.includes(first))first=r.pick(z.obs)}
+    if(boss&&r.chance(.62))first=z.id=='hollow'&&r.chance(.4)?'hslam':'slam';else if(z.cre.length&&r.chance(.26+.12*df))first=r.pick(z.cre);else{first=r.pick(z.obs);if(this.last.includes(first))first=r.pick(z.obs)}
     const K=KINDS[first],q=K.q;let w=r.int(K.w[0],K.w[1]);if(q=='B')w=df>.25||r.chance(.3)?w:K.w[0];else w=K.w[1];const l0=r.int(0,3-w);
     for(let l=l0;l<l0+w;l++)cells[l]={k:first,q};obs.push({k:first,d,l:q=='B'?l0:(3-w)/2,w,q,len:1.2,t:K.t,sd:r()*1e6|0});
     // ikinci engel: zorlukla artar

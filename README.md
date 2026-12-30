@@ -37,8 +37,9 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 - 12 biyom (17 sahne), kesintisiz tek ray. İlk biyom altı sahnelidir: aurora, buz mağarası, şelale, buz denizi, gayzer, karanlık geçit.
 - Tepe, düşüş, yatık viraj ve namlu taklası; tren tepede yavaşlar, dipte hızlanır.
 - **Seyir** modu: engelsiz, yaratıksız, 12 biyomda sonsuz yolculuk.
-- 56 engel ve yaratık türü. Altın halka tehlikeyi, camgöbeği nişan ışıkla kırılabilen engeli gösterir.
-- The Hollow: uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar. Yakalanınca saldırgana göre değişen kısa bir sinematik sahne oynar (Hollow, Buz Sürüngeni, Donmuş Hayalet, Kadim Canavar); dokununca geçilir.
+- Bölgelere özel engeller. Altın halka tehlikeyi, camgöbeği nişan ışıkla kırılabilen engeli gösterir.
+- **60 yaratık, her bölgede beş kendine özgü tür**: takipçi, tazı, sürüngen, uçan ve dev (örneğin Volkan: Lav Golemi, Kül Tazısı, Magma Akrebi, Kor İblisi, Magma Solucanı). Adların tam listesi `src/game/lore.js`, bedenleri `src/gen/bestiary.js` içindedir; ayrı iş parçacığında, yalnız gereken bölgeler için yontulur.
+- Bölgenin takipçisi uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar. Yakalanınca saldırganın türüne ve bölgeye göre değişen kısa bir sinematik sahne oynar; dokununca geçilir.
 - Hikâye (12 bölüm ve final), sonsuz hat, biyom seçimi, 36 görev, 6 güç, yükseltmeler, TR/EN.
 - Ayarlar > **Serbest keşif** tüm biyomları kilitsiz açar.
 
