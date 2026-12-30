@@ -50,19 +50,19 @@ final class Ads {
         new Thread(() -> MobileAds.initialize(a.getApplicationContext(), s -> h.post(() -> { loadRew(); loadInter(); }))).start();
     }
 
-    private static long wait(int n) { return Math.min(300_000L, 15_000L << Math.min(n, 5)); }
+    private static long delay(int n) { return Math.min(300_000L, 15_000L << Math.min(n, 5)); }
     private void loadRew() {
         if (closed || !consent.canRequestAds()) return;
         RewardedAd.load(a, BuildConfig.REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
             @Override public void onAdLoaded(RewardedAd ad) { rew = ad; rewAt = SystemClock.elapsedRealtime(); rewFail = 0; changed.run(); }
-            @Override public void onAdFailedToLoad(LoadAdError e) { rew = null; changed.run(); h.postDelayed(Ads.this::loadRew, wait(rewFail++)); }
+            @Override public void onAdFailedToLoad(LoadAdError e) { rew = null; changed.run(); h.postDelayed(Ads.this::loadRew, delay(rewFail++)); }
         });
     }
     private void loadInter() {
         if (closed || !consent.canRequestAds()) return;
         InterstitialAd.load(a, BuildConfig.INTERSTITIAL, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override public void onAdLoaded(InterstitialAd ad) { inter = ad; interAt = SystemClock.elapsedRealtime(); interFail = 0; changed.run(); }
-            @Override public void onAdFailedToLoad(LoadAdError e) { inter = null; changed.run(); h.postDelayed(Ads.this::loadInter, wait(interFail++)); }
+            @Override public void onAdFailedToLoad(LoadAdError e) { inter = null; changed.run(); h.postDelayed(Ads.this::loadInter, delay(interFail++)); }
         });
     }
     private static boolean fresh(long t) { return SystemClock.elapsedRealtime() - t < LIFE; }
