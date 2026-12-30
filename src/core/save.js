@@ -7,7 +7,8 @@ export const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return tr
 // Sıfırlama, parayla alınmış bakiyeyi silmez
 export const wipe=()=>{const{set,paid,shards,key}=S;Object.assign(S,structuredClone(D),{set,paid});if(paid.length)Object.assign(S,{shards,key});save()};
 export const COST=[0,150,300,500,700,950,1200,1500,1800,2200,2600,3200];
-export const UPC=l=>[80,180,350,600,1000][l];
+// Bot ölçümü: dakikada ~145 taş. Örnek: Subway Surfers 500, 1000, 3000, 10000, 60000
+export const UPC=l=>[750,1500,4500,12000,30000][l];
 // Seviye toplam sürülen yoldan hesaplanır: 2. seviye 400 m, 3. seviye 1600 m, 4. seviye 3600 m...
 export const level=()=>{const q=Math.sqrt(S.dist/400),n=Math.floor(q),a=n*n*400,b=(n+1)*(n+1)*400;return{n:n+1,k:(S.dist-a)/(b-a)}};
-export const SHOP={key:250,shield:120,lamp:80};
+export const SHOP={key:3000,shield:900,lamp:600};
