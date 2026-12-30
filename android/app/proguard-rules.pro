@@ -1,0 +1,1 @@
+-keepclassmembers class com.hejanburo.frostline.** { @android.webkit.JavascriptInterface <methods>; }

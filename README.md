@@ -56,6 +56,7 @@ src/game    yönetmen, oyuncu, engeller, yaratıklar, ana döngü, hikâye
 src/audio   ses sentezi, bölge parçaları ve geçişleri
 tools       parçaların notaları ve üreticisi (oyun yüklemez)
 src/ui      menüler ve HUD
+android     Android uygulaması: WebView kabuğu, AdMob, Play Billing
 tests       geçilebilirlik benzetimi, tam oyun botu, ses ve kare hızı testleri
 ```
 

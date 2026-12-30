@@ -1,4 +1,4 @@
-import {Engine} from './render/engine.js';import {Audio} from './audio/audio.js';import {Input} from './core/input.js';import {UI} from './ui/ui.js';import {Game} from './game/run.js';import {forge} from './game/creatures.js';import {BIOMES} from './world/zones.js';import {S,save} from './core/save.js';import {store,initStore} from './core/store.js';
+import {Engine} from './render/engine.js';import {Audio} from './audio/audio.js';import {Input} from './core/input.js';import {UI} from './ui/ui.js';import {Game} from './game/run.js';import {forge} from './game/creatures.js';import {BIOMES} from './world/zones.js';import {S,save} from './core/save.js';import {store,initStore} from './core/store.js';import {native,ads} from './core/native.js';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search),arc=k=>{$('bootbar').style.transform=`scaleX(${k})`;$('bootpct').textContent=Math.round(k*100)+'%'},tick=()=>new Promise(r=>setTimeout(r,20));
 const TIPS={tr:['Güçlendirmeleri toplayarak hayatta kalma şansını artır!','Fenerin ışığı The Hollow\'u geri iter.','Anahtarın varsa yakalandığında kaldığın yerden sürebilirsin.','Nişan işareti gören engeller ekrana dokununca kırılır.','Alçak geçitlerde aşağı kaydırıp eğil.','Kırıkları ara vermeden toplarsan puan çarpanı büyür.'],en:['Collect power-ups to improve your chances of survival!','The lantern\'s light drives The Hollow back.','With a key you can ride on from where you were caught.','Obstacles with a target mark break when you tap.','Swipe down to duck under low gates.','Collect shards without a gap to grow your multiplier.']};
 const tip=()=>{const tr=S.set.lang=='tr',L=TIPS[S.set.lang];document.documentElement.lang=S.set.lang;$('boot').classList.remove('err');$('bootmsg').textContent=tr?'Oyun Yükleniyor…':'Loading…';$('boottip').textContent=(tr?'İpucu: ':'Tip: ')+L[S.runs?Math.random()*L.length|0:0]};tip();
@@ -28,6 +28,9 @@ try{
     ui.frame(game);if((f&31)==0)mark();if(game.mode=='menu'&&f>120&&f%6==0&&!game.pause){if(!game.wq?.length)game.warmZone(BIOMES[game.nextB??Math.min(11,S.chapter)].zones.find(z=>!game.warmed?.has(z))||BIOMES[0].zones[0]);game.warmStep(1)}if(!art&&!game.pause&&game.frame>90)eng.adapt(ms)};requestAnimationFrame(loop);
   // Mağaza hazır olunca açık ekranı tazele (fiyatlar, yarım kalmış satın almalar)
   store.on=()=>{if(ui.scr=='shop')ui.shop();else if(ui.scr=='menu'&&game.mode=='menu')ui.menu()};initStore();
+  ads.on=()=>{if(ui.scr=='over'&&game.over&&!ui.adb)ui.gameOver(game,ui.rec)};ads.init();
+  // Android geri tuşu: sürüşte duraklat, alt ekranda bir geri, ana menüde uygulamadan çık
+  if(native.on)__native.back=()=>{if(ui.adb)return true;if(game.mode=='menu'&&ui.scr=='menu')return false;if(game.over){if(ui.scr=='over')App.menu();else if(ui.s)ui.act('back')}else if(game.mode=='menu')ui.act('back');else if(!game.pause)App.pause(true);else if(ui.scr=='pause')App.pause(false);else ui.act('back');return true};
   const rs=SS('frostline.resume');if(rs){SS('frostline.resume',null);App.start(...JSON.parse(rs))}
   Object.assign(window,{FROST:{game,eng,ui,au,App,S,save}});
 }catch(e){console.error(e);fail(e.message||String(e))}

@@ -1,0 +1,49 @@
+# Deneme APK'sı: derler, sanal telefonda açıp dener, "android-test" sürümüne koyar
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'src/**', 'css/**', 'assets/**', 'vendor/**', 'index.html', 'tests/android.mjs', '.github/workflows/android.yml']
+concurrency: { group: android, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.9.4' }
+      - name: Derle
+        run: |
+          mkdir -p out
+          set -o pipefail
+          gradle -p android assembleDebug lintDebug -PversionCode=${{ github.run_number }} --no-daemon --stacktrace 2>&1 | tee out/build.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Frostline-test.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Sanal telefonda dene
+        id: emu
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node tests/android.mjs
+      - name: Yayınla
+        if: always()
+        run: |
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Android deneme sürümü" --notes "Google'ın test reklamlarıyla deneme APK'sı. Mağaza sürümü değildir."
+          gh release upload android-test out/* --clobber
+      - if: steps.emu.outcome == 'failure'
+        run: exit 1

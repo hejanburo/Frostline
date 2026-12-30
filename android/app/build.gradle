@@ -1,0 +1,63 @@
+plugins { id 'com.android.application' }
+
+// Gerçek AdMob kimlikleri depoda durmaz: -PadmobApp=... -PadmobRewarded=... -PadmobInterstitial=...
+def TEST = [app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917', inter: 'ca-app-pub-3940256099942544/1033173712']
+def prop = { String n -> providers.gradleProperty(n).getOrNull() }
+def web = layout.buildDirectory.dir('web')
+
+android {
+    namespace 'com.hejanburo.frostline'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'com.hejanburo.frostline'
+        minSdk 26
+        targetSdk 36
+        versionCode((prop('versionCode') ?: '1') as int)
+        versionName prop('versionName') ?: '1.0.0'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) { storeFile file(ks); storePassword System.getenv('KEYSTORE_PASSWORD'); keyAlias System.getenv('KEY_ALIAS'); keyPassword System.getenv('KEY_PASSWORD') }
+        }
+    }
+    buildTypes {
+        // Deneme sürümü: ayrı uygulama adı ve kimliği, her zaman Google'ın test reklamları
+        debug {
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+            manifestPlaceholders = [admobApp: TEST.app, label: 'Frostline Test']
+            buildConfigField 'String', 'REWARDED', "\"${TEST.rewarded}\""
+            buildConfigField 'String', 'INTERSTITIAL', "\"${TEST.inter}\""
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            manifestPlaceholders = [admobApp: prop('admobApp') ?: '', label: 'Frostline']
+            buildConfigField 'String', 'REWARDED', "\"${prop('admobRewarded') ?: ''}\""
+            buildConfigField 'String', 'INTERSTITIAL', "\"${prop('admobInterstitial') ?: ''}\""
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs = [web.get().asFile] } }
+}
+
+// Oyun dosyaları depo kökünden kopyalanır; tek kaynak web sürümüdür
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'src/**', 'vendor/**', 'assets/**'; into 'www' }
+    into web
+}
+tasks.named('preBuild') { dependsOn copyWeb }
+// Yayın sürümü gerçek kimlikler olmadan derlenmez
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { doFirst { ['admobApp', 'admobRewarded', 'admobInterstitial'].each { if (!prop(it)) throw new GradleException("Eksik: -P$it") } } }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
+    implementation 'com.android.billingclient:billing:8.3.0'
+}
