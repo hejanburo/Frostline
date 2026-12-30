@@ -43,17 +43,14 @@ export class Hollow{
   mistake(){this.threat=Math.min(1,this.threat+.55);this.calm=0;if(this.threat>=1)return true;this.st='chase';this.t=6.5;this.show=1.5;this.a.play('hollow');return false}
   repel(){this.threat=Math.max(.1,this.threat-.35)}
   update(p,dt,events){const T=U.uTime.value,sp=this.w.span(p.d),sh=sp.z.shell;this.t-=dt;this.calm+=dt;if(this.calm>5)this.threat=Math.max(.1,this.threat-dt*.045);this.show=Math.max(0,this.show-dt);const wasC=this.st=='chase';
-    if(p.dead&&this.st!='grab'&&p.dead!='fall'){this.st='grab';this.t=9;this.g0=p.d+.0}
-    if(this.t<=0&&this.st!='grab'){if(this.st=='chase'){this.st='hide';this.t=4+Math.random()*4;this.escapes++;events?.('escape')}else if(this.st=='hide'){const r=Math.random();if(r<.5&&!sh){this.st='watch';this.t=6;this.wd=p.d+p.v*4.6;this.sd=Math.random()<.5?-1:1;this.wu=this.sd*(9+Math.random()*7)}else if(r<.85&&!sh&&sp.z.terrain&&this.threat>.1){this.st='side';this.t=4.5;this.sd=Math.random()<.5?-1:1;this.off=-6}else{this.st='hide';this.t=5+Math.random()*4;if(Math.random()<.6)this.a.whisper()}}else{this.st='hide';this.t=5+Math.random()*6}}
+    if(this.t<=0){if(this.st=='chase'){this.st='hide';this.t=4+Math.random()*4;this.escapes++;events?.('escape')}else if(this.st=='hide'){const r=Math.random();if(r<.5&&!sh){this.st='watch';this.t=6;this.wd=p.d+p.v*4.6;this.sd=Math.random()<.5?-1:1;this.wu=this.sd*(9+Math.random()*7)}else if(r<.85&&!sh&&sp.z.terrain&&this.threat>.1){this.st='side';this.t=4.5;this.sd=Math.random()<.5?-1:1;this.off=-6}else{this.st='hide';this.t=5+Math.random()*4;if(Math.random()<.6)this.a.whisper()}}else{this.st='hide';this.t=5+Math.random()*6}}
     let vis=true,d,u,h=0,ry=0,rz=0,rx=0;const b=this.b,S=this.scale||1;
     if(this.st=='watch'){d=this.wd;u=this.wu;const P=this.w.path.at(d,{});h=Math.max(-14,this.w.span(d).z.terrain?this.w.height(u,P.x+u,d,P.y)-P.y:-1)-.1;b.play('loom',.4);b.update(dt);const near=(d-p.d)/Math.max(p.v,8);ry=Math.PI+this.sd*-.2;h-=smooth(1.6,.9,near)*6;if(near<.9)this.t=0;if(this.w.span(d).z.shell)vis=false;if(!this.saw&&near<3){this.saw=1;events?.('seen');this.a.at('stinger',this.w.path.point(d,u,2,[0,0,0]))}}
     else if(this.st=='side'){this.saw=0;const k=smooth(4.5,3.6,this.t)*smooth(0,.8,this.t);d=p.d+lerp(-9,8.5,k)+Math.sin(T*1.1)*1.5;u=this.sd*(7.8+Math.sin(T*.7));const P=this.w.path.at(d,{});h=clamp(this.w.height(u,P.x+u,d,P.y)-P.y,-7,2.5)+Math.abs(Math.sin(T*2.2))*.5;b.play('lope',.2);b.update(dt,T*1.55)}
     else if(this.st=='chase'){// ön koltuktan görünsün diye rayın yanındaki gölgenin içinde, biraz önde koşar ve üstüne kapanır
       this.saw=0;this.dist=damp(this.dist,lerp(-15,-8.5,this.threat)+Math.sin(T*1.3)*1.2+(this.t<1.4?-26*(1.4-this.t):0),2.2,dt);d=p.d-this.dist;if(p.lane!=1)this.cs=p.lane?-1:1;this.u=damp(this.u,(this.cs||1)*(sh?2.6:3.0-this.threat*.6),2.4,dt);u=this.u;h=-.35+Math.sin(T*2.1)*.25;b.play('lope',.2);b.update(dt,T*1.75);if((this.stp=(this.stp||0)-dt)<0){this.stp=.29;this.a.at('stomp',this.w.path.point(d,u,0,[0,0,0]),.5+this.threat*.5)}
       if((this.smk=(this.smk||0)-dt)<0){this.smk=.03;this.fx.emit({n:3,p:this.w.path.point(d,u,-.3,[0,0,0]),ps:[.9,.35,1.3],v:[0,.5,0],vs:.9,life:.95,drag:1,size:1.5,c:[.012,.02,.03],kind:0,a:.85})}}
-    else if(this.st=='grab'){// vagonun burnuna atlar, yüz yüze
-      const k=smooth(9,8.45,this.t);d=p.d+lerp(13,2.15,k*k);u=lerp(this.u||2,0,k)+p.u*k;ry=Math.PI;h=lerp(1.5,-2.15*S*S,k);b.play('loom',.2);b.update(dt);b.jaw=smooth(8.7,8.2,this.t);rx=.12*k}
     else{vis=false;this.dist=-22}
     if(!vis||d<0){this.g.visible=false;return}this.g.visible=true;b.jaw=this.st=='chase'?.4+.4*Math.sin(T*6):b.jaw*.95;this.g.matrix.copy(this.w.frameM(d,u,h,ry,S,rx,rz));this.g.matrixWorldNeedsUpdate=true;this.d=d;this.pu=u;this.h=h}
-  get near(){return this.st=='grab'?1:this.st=='chase'?.45+.55*this.threat:this.st=='side'?.3:0}
+  get near(){return this.st=='chase'?.45+.55*this.threat:this.st=='side'?.3:0}
 }

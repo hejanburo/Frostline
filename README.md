@@ -38,7 +38,7 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 - Tepe, düşüş, yatık viraj ve namlu taklası; tren tepede yavaşlar, dipte hızlanır.
 - **Seyir** modu: engelsiz, yaratıksız, 12 biyomda sonsuz yolculuk.
 - 56 engel ve yaratık türü. Altın halka tehlikeyi, camgöbeği nişan ışıkla kırılabilen engeli gösterir.
-- The Hollow: uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar.
+- The Hollow: uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar. Yakalanınca saldırgana göre değişen kısa bir sinematik sahne oynar (Hollow, Buz Sürüngeni, Donmuş Hayalet, Kadim Canavar); dokununca geçilir.
 - Hikâye (12 bölüm ve final), sonsuz hat, biyom seçimi, 36 görev, 6 güç, yükseltmeler, TR/EN.
 - Ayarlar > **Serbest keşif** tüm biyomları kilitsiz açar.
 
