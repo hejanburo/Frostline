@@ -30,16 +30,22 @@ final class Ads {
     private RewardedAd rew;
     private InterstitialAd inter;
     private long rewAt, interAt;
-    private int rewFail, interFail;
+    private int rewFail, interFail, askFail;
     private boolean started, showing, closed;
 
     Ads(Activity a, Runnable changed) { this.a = a; this.changed = changed; }
 
     void start() {
         consent = UserMessagingPlatform.getConsentInformation(a);
-        consent.requestConsentInfoUpdate(a, new ConsentRequestParameters.Builder().build(),
-            () -> { if (!closed) UserMessagingPlatform.loadAndShowConsentFormIfRequired(a, e -> init()); }, e -> init());
+        askConsent();
         init(); // önceki oturumda verilmiş izin varsa bekleme
+    }
+    // Çevrimdışı açılışta izin bilgisi alınamaz: bağlantı gelene dek aralıklarla yeniden denenir
+    private void askConsent() {
+        if (closed) return;
+        consent.requestConsentInfoUpdate(a, new ConsentRequestParameters.Builder().build(),
+            () -> { if (!closed) UserMessagingPlatform.loadAndShowConsentFormIfRequired(a, e -> init()); },
+            e -> { init(); h.postDelayed(this::askConsent, delay(askFail++)); });
     }
     private void init() {
         if (closed) return;
