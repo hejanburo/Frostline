@@ -17,8 +17,8 @@ const until=async(s,n=60,g=2000)=>{for(let i=0;i<n;i++){try{const v=await ev('re
 try{
   adb('shell','wm','size','360x640');adb('shell','wm','density','160');
   adb('install','-r','out/Frostline-test.apk');adb('logcat','-c');adb('shell','am','start','-W','-n',PK+'/com.hejanburo.frostline.MainActivity');
-  ok('WebView bağlantısı',await connect());await sl(3000);shot('1-acilis');
-  ok('oyun açıldı',await until(`!!window.FROST&&document.getElementById('boot').classList.contains('off')`,150));await sl(1500);shot('2-menu');
+  ok('WebView bağlantısı',await connect());await ev('window.__hold=1',60000).catch(()=>{});await sl(3000);shot('1-acilis');
+  ok('oyun açıldı',await until(`!!window.FROST&&document.getElementById('boot').classList.contains('off')`,150));await ev('window.__hold=1');await sl(1500);shot('2-menu');
   log('sayfa',await ev(`return{ua:navigator.userAgent,native:!!window.FrostNative,q:FROST.eng.qName,w:innerWidth,h:innerHeight,sat:getComputedStyle(document.documentElement).getPropertyValue('--sat')}`));
   const ads=await until(`(await import('./src/core/native.js')).ads.rewarded&&(await import('./src/core/native.js')).ads.interstitial`,40);log('reklam durumu',await ev(`const{ads}=await import('./src/core/native.js');return{r:ads.rewarded,i:ads.interstitial,p:ads.privacy}`));ok('test reklamları yüklendi',ads);
   log('mağaza',await ev(`const{native}=await import('./src/core/native.js');return Promise.race([native.call('products','["kor_1000"]').then(x=>x,e=>'cevap: '+e.message),new Promise(r=>setTimeout(()=>r('CEVAP YOK'),15000))])`));

@@ -42,12 +42,14 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          cores: 4
+          ram-size: 4096M
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader -memory 4096 -noaudio -no-boot-anim -camera-back none
           script: node tests/android.mjs
       - name: Test çıktılarını ekle
         if: always()
-        run: gh release upload android-test out/*.txt $(ls out/*.png 2>/dev/null) --clobber
+        run: for f in test.txt logcat.txt 1-acilis.png 2-menu.png 3-interstitial.png 4-interstitial.png 3-rewarded.png 4-rewarded.png 3-sonuc.png zaman-asimi.png; do gh release delete-asset android-test $f -y >/dev/null 2>&1 || true; done; gh release upload android-test out/*.txt $(ls out/*.png 2>/dev/null) --clobber
       - if: steps.emu.outcome == 'failure'
         run: exit 1
