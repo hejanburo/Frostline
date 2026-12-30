@@ -42,6 +42,7 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 - Bölgenin takipçisi uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar. Yakalanınca saldırganın türüne ve bölgeye göre değişen kısa bir sinematik sahne oynar; dokununca geçilir.
 - **Her bölgenin kendi parçası**: 12 özgün melodi. Bölge değişirken yeni parça, eskisi bitmeden altından girer (5 sn geçiş). Notalar `tools/compose.js`, dosyalar `assets/music`.
 - Hikâye (12 bölüm ve final), sonsuz hat, biyom seçimi, 36 görev, 6 güç, yükseltmeler, TR/EN.
+- Para birimleri: **Kor Kırığı** (turuncu taş) ve **Kadim Anahtar**. İkisi de sürüşte toplanır. Gerçek parayla paketler `src/core/store.js` içindedir; yalnız Google Play sürümünde satışa açılır, web'de satış yoktur. Play Console'daki ürün kimlikleri: `kor_1000`, `kor_3500`, `kor_9000`, `anahtar_3`, `anahtar_10`, `anahtar_25`.
 - Ayarlar > **Serbest keşif** tüm biyomları kilitsiz açar.
 
 ## Yapı
