@@ -24,6 +24,11 @@ jobs:
           set -o pipefail
           gradle -p android assembleDebug lintDebug -PversionCode=${{ github.run_number }} --no-daemon --stacktrace 2>&1 | tee out/build.txt
           cp android/app/build/outputs/apk/debug/app-debug.apk out/Frostline-test.apk
+      - name: Yayınla
+        if: always()
+        run: |
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Android deneme sürümü" --notes "Google'ın test reklamlarıyla deneme APK'sı. Mağaza sürümü değildir."
+          gh release upload android-test out/* --clobber
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -31,6 +36,7 @@ jobs:
       - name: Sanal telefonda dene
         id: emu
         continue-on-error: true
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -40,10 +46,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: node tests/android.mjs
-      - name: Yayınla
+      - name: Test çıktılarını ekle
         if: always()
-        run: |
-          gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Android deneme sürümü" --notes "Google'ın test reklamlarıyla deneme APK'sı. Mağaza sürümü değildir."
-          gh release upload android-test out/* --clobber
+        run: gh release upload android-test out/*.txt $(ls out/*.png 2>/dev/null) --clobber
       - if: steps.emu.outcome == 'failure'
         run: exit 1

@@ -101,7 +101,6 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .cine p{position:absolute;z-index:2;left:0;right:0;bottom:calc(2.6% + var(--sab)*.5);text-align:center;font-size:16px;color:#9fb4c2;animation:scr .5s 1.5s both}
 .claw{position:absolute;inset:0;animation:claw 1s both}.claw svg{width:100%;height:100%;fill:#b80d16;filter:drop-shadow(0 0 6px #ff3a34)}.claw path{animation:rip .13s both linear}@keyframes rip{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}@keyframes claw{0%{background:rgba(255,40,40,.5)}18%{background:rgba(120,0,8,.3)}60%{opacity:1}to{opacity:0;background:transparent}}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:400 110px var(--d);font-variant-numeric:lining-nums;text-shadow:0 0 30px #2bbcff,0 3px 14px #000;animation:pop .48s both}
-.end{background:radial-gradient(70% 45% at 50% 40%,rgba(30,80,130,.4),rgba(4,8,16,.97));justify-content:center;text-align:center;padding:30px;gap:22px}.end p{font:400 25px/1.35 var(--d);max-width:28ch;margin:0 auto;animation:scr 1.6s both;text-wrap:balance}
 @media (min-width:900px),(orientation:landscape){.mis{width:260px}.pop{top:24%}.tut{bottom:12%}.chap{bottom:14%}}
 @media (orientation:landscape) and (max-height:560px){:root{--u:calc(172vh/1672);--v:calc(100vh/660)}
  .stage{top:0;left:26vw;translate:-50% 0}
