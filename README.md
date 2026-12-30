@@ -10,6 +10,8 @@ Tarayıcıda çalışan, dikey (9:16) öncelikli 3B sonsuz koşu / korku-macera 
 |---|---|---|---|
 | ![Volkan](docs/img/volkan.jpg) | ![Tesis](docs/img/tesis.jpg) | ![Katedral](docs/img/katedral.jpg) | ![Hollow](docs/img/hollow.jpg) |
 
+**[Tarayıcıda oyna](https://hejanburo.github.io/Frostline/)** (telefon ve bilgisayar)
+
 ## Çalıştırma
 
 ES modülleri `file://` üzerinden açılmaz; klasörde basit bir sunucu yeterli:
