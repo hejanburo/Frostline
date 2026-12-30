@@ -7,7 +7,7 @@ const top=()=>{const s=adb('shell','dumpsys','activity','activities').toString()
 writeFileSync('out/test.txt','');const T0=Date.now();
 // Yazılımsal ekran kartı çok yavaştır: süre dolunca eldekiyle bitir
 setTimeout(()=>{log('SÜRE DOLDU');shot('zaman-asimi');finish(1)},15*60e3);
-const finish=b=>{try{const lc=adb('logcat','-d').toString();writeFileSync('out/logcat.txt',lc.split('\n').filter(l=>/frostline|chromium|AndroidRuntime|Ads|FATAL|Billing/i.test(l)).slice(-1500).join('\n'));ok('çökme yok',!/FATAL EXCEPTION[\s\S]{0,300}frostline/.test(lc))}catch(e){log(e.message)}log(bad||b?'HATA VAR':'hepsi tamam');process.exit(bad||b?1:0)};
+const finish=b=>{try{const lc=adb('logcat','-d').toString();writeFileSync('out/logcat.txt',lc.split('\n').filter(l=>/frostline|chromium|AndroidRuntime|Ads|FATAL|Billing|ANR in|Reason:/i.test(l)).slice(-1500).join('\n'));ok('çökme yok',!/FATAL EXCEPTION[\s\S]{0,300}frostline/.test(lc))}catch(e){log(e.message)}log(bad||b?'HATA VAR':'hepsi tamam');process.exit(bad||b?1:0)};
 let bad=0;const ok=(n,v,x='')=>{log(v?'OK ':'HATA',n,x);if(!v)bad++};
 let ws,id=0;const wt=new Map();
 async function connect(){for(let i=0;i<60;i++){try{const pid=adb('shell','pidof',PK).toString().trim();adb('forward','tcp:9333',`localabstract:webview_devtools_remote_${pid}`);const l=await(await fetch('http://127.0.0.1:9333/json')).json();const p=l.find(x=>x.url.includes('/www/index.html'));if(p){ws=new WebSocket(p.webSocketDebuggerUrl);await new Promise((y,n)=>{ws.onopen=y;ws.onerror=n});ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method=='Runtime.exceptionThrown')log('EXC',m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method=='Runtime.consoleAPICalled'&&/error|warning/.test(m.params.type))log('con',m.params.args.map(a=>a.value??a.description).join(' ').slice(0,300));wt.get(m.id)?.(m)};await cmd('Runtime.enable');return true}}catch{}await sl(2000)}return false}
@@ -16,7 +16,7 @@ const ev=async(s,ms)=>{const r=await cmd('Runtime.evaluate',{expression:`(async(
 const until=async(s,n=60,g=2000)=>{for(let i=0;i<n;i++){try{const v=await ev('return '+s);if(v)return v}catch{}await sl(g)}return null};
 const N="const n=await import('/www/src/core/native.js');";
 try{
-  adb('shell','wm','size','360x640');adb('shell','wm','density','160');adb('install','-r','out/Frostline-test.apk');adb('logcat','-c');
+  adb('shell','wm','size','360x640');adb('shell','wm','density','160');adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed');adb('shell','settings','put','global','hide_error_dialogs','1');adb('install','-r','out/Frostline-test.apk');adb('logcat','-c');
   const go=()=>adb('shell','am','start','-W','-n',PK+'/com.hejanburo.frostline.MainActivity');go();
   ok('WebView bağlantısı',await connect());
   // 1) Köprü: ekran kartı olmayan sanal telefon 3B sahnede kapanabildiği için aynı uygulama içinde boş sayfada denenir
