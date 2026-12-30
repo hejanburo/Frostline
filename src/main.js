@@ -1,0 +1,19 @@
+import {Engine} from './render/engine.js';import {Audio} from './audio/audio.js';import {Input} from './core/input.js';import {UI} from './ui/ui.js';import {Game} from './game/run.js';import {sculptAll} from './game/creatures.js';import {S,save} from './core/save.js';
+const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search),arc=(k,m)=>{performance.mark('boot '+k.toFixed(2)+(m||''));$('bootarc').style.strokeDasharray=k*100+' 100';if(m)$('bootmsg').textContent=m},tick=()=>new Promise(r=>setTimeout(r,20));
+const T=S.set.lang=='tr'?['Doku ve ışıklar yükleniyor','Yaratıklar buzdan yontuluyor','Nivara kuruluyor']:['Loading light and texture','Carving creatures from ice','Raising Nivara'];
+const fail=m=>{$('bootmsg').textContent=m;$('boot').classList.remove('off')};
+// Cihaz profili: mobil/PC ayrı başlangıç kalitesi, sonrasını dinamik çözünürlük yönetir
+function detect(){const m=matchMedia('(pointer:coarse)').matches,mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;let gpu='';try{const g=document.createElement('canvas').getContext('webgl2'),e=g?.getExtension('WEBGL_debug_renderer_info');gpu=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+  if(/SwiftShader|llvmpipe|Basic Render/i.test(gpu))return'low';if(m)return mem>=6&&c>=8?'medium':'low';if(/RTX|Radeon RX|GTX 1[0-9]|Apple M/i.test(gpu))return'ultra';if(/Intel|Iris|UHD/i.test(gpu))return /Iris|Arc/i.test(gpu)?'medium':'low';return'high'}
+try{
+  if(!document.createElement('canvas').getContext('webgl2'))throw Error(S.set.lang=='tr'?'Bu tarayıcı WebGL 2 desteklemiyor.':'This browser does not support WebGL 2.');
+  const auto=detect(),pick=v=>v=='auto'?auto:v;const eng=new Engine($('gl'),qs.get('q')||pick(S.set.quality));arc(.04,T[0]);await tick();await eng.loadTextures(k=>arc(.04+k*.4));arc(.45,T[1]);await sculptAll(k=>arc(.45+k*.4),eng.q.ao);arc(.88,T[2]);await tick();
+  const au=new Audio();au.vol.music=S.set.music;au.vol.sfx=S.set.sfx;let game,lm=['story',0];
+  const App={audio:au,cam:k=>{if(game)game.menuCam=k},start:(m,b)=>{lm=[m,b];$('boot').classList.remove('off');arc(1,'');setTimeout(()=>{ui.startHud();game.start(m,b,qs.has('seed')?+qs.get('seed'):undefined);game.auto=qs.has('bot');$('boot').classList.add('off');last=performance.now()},60)},again:()=>App.start(lm[0],lm[0]=='story'?Math.min(11,Math.max(lm[1],S.chapter)):lm[1]),menu:()=>{game.pause=false;game.start('menu',0,7);ui.menu()},
+    pause:v=>{if(game.mode=='menu'||game.over)return;game.pause=v;au.duck(v?.25:1);if(v)ui.paused();else{ui.hide();last=performance.now()}},quality:v=>{eng.setQuality(pick(v));game.fx.k=eng.q.parts}};
+  const ui=new UI($('ui'),App);game=App.game=new Game(eng,au,ui);game.start('menu',0,7);ui.menu();game.prewarm();eng.render(0);arc(1);$('boot').classList.add('off');
+  const inp=new Input($('touch'),a=>{au.start();if(a=='pause'){if(ui.scr=='pause'&&game.pause)App.pause(false);else App.pause(true)}else game.input(a)});addEventListener('pointerdown',()=>au.start(),{once:true});
+  addEventListener('resize',()=>eng.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!game.pause&&game.mode!='menu'&&!game.over&&!qs.has('bot'))App.pause(true);au.c?.suspend()}else{au.c?.resume();last=performance.now()}});$('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();fail(S.set.lang=='tr'?'Grafik bağlantısı koptu. Sayfayı yenile.':'Graphics context lost. Reload the page.')});
+  let last=performance.now(),f=0;const loop=t=>{requestAnimationFrame(loop);if(window.__hold)return;const ms=Math.min(250,t-last);if(ms<4)return;last=t;inp.poll();game.update(ms/1000);eng.render(f++);ui.frame(game);if(!game.pause&&game.frame>90)eng.adapt(ms)};requestAnimationFrame(loop);
+  Object.assign(window,{FROST:{game,eng,ui,au,App,S,save}});
+}catch(e){console.error(e);fail(e.message||String(e))}

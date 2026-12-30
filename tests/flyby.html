@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf8><title>Dünya gezintisi</title><style>body{margin:0;overflow:hidden;background:#000}canvas{width:100vw;height:100vh;display:block}</style><base href="../"><canvas id=c></canvas>
+<script type=module>
+import{Engine,U}from'../src/render/engine.js';import{World}from'../src/world/world.js';import{ZONES}from'../src/world/zones.js';
+window.err=[];addEventListener('error',x=>err.push(x.message));addEventListener('unhandledrejection',x=>err.push(''+x.reason?.stack));
+const q=new URLSearchParams(location.search);const e=window.E=new Engine(document.getElementById('c'),q.get('q')||'high');await e.loadTextures();let w,f=0;
+window.go=(ids,o={})=>{w?.dispose();const l=ids;w=window.W=new World(e,o.seed||5,i=>({id:l[i%l.length]}));const t=performance.now();window.at(o.d||60,o);return Math.round(performance.now()-t)};
+window.at=(d,o={})=>{const u=o.u||0,h=o.h||3.1,b=o.back??0;const a=[0,0,0],t=[0,0,0];w.path.point(Math.max(0,d-b),u,h,a);w.path.point(d+(o.look||14),u*.5,o.th??1,t);e.cam.position.set(...a);e.cam.up.set(0,1,0);const fr=w.path.frame(d,{});e.cam.up.set(...fr.u);e.cam.fov=o.fov||74;e.cam.updateProjectionMatrix();e.cam.lookAt(...t);U.uTime.value+=o.t??5;w.update(d,.016,true);const p=[0,0,0];w.path.point(d+12,0,0,p);e.aimSun(...p);e.render(f++);return [e.r.info.render.calls,e.r.info.render.triangles]};
+window.shot=async(ids,d=[60],o={})=>{const W0=360,H0=640;const cv=document.createElement('canvas');const n=ids.length*d.length,cols=o.cols||6;cv.width=W0*cols;cv.height=H0*Math.ceil(n/cols);const x=cv.getContext('2d');let k=0;const inf=[];for(const id of ids){go([id],{...o,d:d[0]});for(const dd of d){inf.push(id+dd+':'+at(dd,o).join('/'));x.drawImage(e.r.domElement,(k%cols)*W0,Math.floor(k/cols)*H0,W0,H0);k++}}const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88));await fetch('/shots/'+(o.name||'sheet')+'.jpg',{method:'PUT',body:b});return inf};window.ready=1;
+</script>
+<!-- shot(ids, mesafeler, {name}) konsoldan çağrılır -->

@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf8><title>Parkur geçilebilirlik testi</title><base href="../"><pre id=o>çalışıyor…</pre>
+<script type=module>
+import{Director,KINDS}from'../src/game/director.js';import{Player,autopilot}from'../src/game/player.js';import{ZONES,BIOMES}from'../src/world/zones.js';
+// Kanıt 1: her satırda önceki erişilebilir kümeden geçilebilir şerit var. Kanıt 2: bot aynı fizik kodu ile oynar.
+window.run=(seeds=40,len=6000)=>{const ids=BIOMES.flatMap(b=>b.zones);const res={rows:0,retry:0,hits:0,falls:0,dist:0,bad:0,kinds:{},by:{},minGap:9};for(let s=1;s<=seeds;s++){const spans=[];let e=0;for(let i=0;e<len+900;i++){const z=ZONES[ids[(i+s*5)%ids.length]];spans.push({z,d0:e,d1:e+z.len});e+=z.len}const at=d=>spans.find(q=>d<q.d1)||spans[spans.length-1];
+  const D=new Director(s,at),p=new Player();D.ensure(len+300);let reach=[0,1,2],pd=0;for(const r of D.rows){const ok=[0,1,2].filter(l=>!r.cells[l]||r.cells[l].q!='B').filter(b=>reach.some(a=>Math.abs(a-b)<=((r.d-pd)/r.v>1.6?2:1)));if(!ok.length)res.bad++;reach=ok.length?ok:[0,1,2];if(pd)res.minGap=Math.min(res.minGap,(r.d-pd)/r.v);pd=r.d;for(const o of r.obs)res.kinds[o.k]=(res.kinds[o.k]||0)+1}
+  res.rows+=D.stats.rows;res.retry+=D.stats.retry;let i0=0,g0=0;const dt=1/60;let guard=0;while(p.d<len&&guard++<60*900){while(D.rows[i0]&&D.rows[i0].d<p.d-30)i0++;while(D.gaps[g0]&&D.gaps[g0].d1<p.d-5)g0++;const rows=D.rows.slice(i0,i0+6);autopilot(p,rows,dt);p.step(dt,{rows,gaps:D.gaps.slice(g0,g0+4),vmul:at(p.d).z.vehicle?1.22:1});for(const ev of p.ev){if(ev=='hit'){res.hits++;res.by[p.hitK]=(res.by[p.hitK]||0)+1}if(ev=='fall'){res.falls++;p.dead=null;p.st='run';p.h=0;p.d+=8}}p.ev.length=0}res.dist+=p.d}
+ const all=Object.keys(KINDS).filter(k=>!res.kinds[k]);res.unused=all;return res};
+document.getElementById('o').textContent=JSON.stringify(run(),null,1);window.ready=1;
+</script>
