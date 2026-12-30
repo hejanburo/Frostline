@@ -1,6 +1,6 @@
 // Toplanabilirler + güç görselleri
 import * as THREE from '../../vendor/three.module.js';
-import {Builder,L,xf,ico,cyl,tube,cube,warp} from '../gen/geo.js';import {COMMON} from '../render/shaders.js';import {U} from '../render/engine.js';import {TAU} from '../core/util.js';
+import {Builder,L,xf,ico,cyl,tube,cube,warp} from '../gen/geo.js';import {COMMON,SST} from '../render/shaders.js';import {U} from '../render/engine.js';import {TAU} from '../core/util.js';
 const E=(c,e=.6)=>({l:L.SNOW,c,e}),gold={l:L.METAL,c:[1.9,1.4,.5],e:.12},st={l:L.STONE,c:[1.1,1,.85]};
 const G={
  shard:b=>{for(const[x,y,s,r]of[[0,0,1,0],[.1,-.05,.62,.5],[-.09,-.08,.5,-.55]])b.add(warp(ico(0),(a,c,d)=>[a*.12*s+x,c*.3*s+y,d*.12*s]),{l:L.ICE,c:[.35,1.8,1.45],e:.62,ice:.3},xf(0,0,0,0,r*2,r),{flat:1})},
@@ -24,7 +24,7 @@ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vN=normalize(mat3(instanceMa
 #else
 vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);
 #endif
-vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`uniform vec3 uC;uniform float uTime,uK;uniform sampler2D uNoise;varying vec3 vN,vV,vP;void main(){float f=pow(1.-abs(dot(normalize(vN),vV)),2.6);float n=texture(uNoise,vP.xy*.35+uTime*.05).r;vec3 a=abs(fract(vP*3.2+n*.4)-.5);float h=smoothstep(.06,.0,min(a.x,min(a.y,a.z)))*.35;gl_FragColor=vec4(uC*(f*1.7+h*f*2.+n*.06)*uK,1.);}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:SST+`uniform vec3 uC;uniform float uTime,uK;uniform sampler2D uNoise;varying vec3 vN,vV,vP;void main(){float f=pow(1.-abs(dot(normalize(vN),vV)),2.6);float n=texture(uNoise,vP.xy*.35+uTime*.05).r;vec3 a=abs(fract(vP*3.2+n*.4)-.5);float h=smoothstep(.06,.0,min(a.x,min(a.y,a.z)))*.35;gl_FragColor=vec4(uC*(f*1.7+h*f*2.+n*.06)*uK,1.);}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const bm=mk();const sg=new THREE.IcosahedronGeometry(1,4);this.bub=new THREE.InstancedMesh(sg,bm,24);this.bub.frustumCulled=false;this.bub.count=0;this.bub.renderOrder=8;this.g.add(this.bub);const sm=mk();sm.uniforms.uC.value.setRGB(.45,1.3,1.8);sm.uniforms.uK.value=0;this.sh=new THREE.Mesh(sg,sm);this.sh.matrixAutoUpdate=false;this.sh.renderOrder=9;this.sh.visible=false;this.g.add(this.sh)}
   // toplama dahil: got(item) çağrılır
   update(p,items,dt,got){const T=U.uTime.value,n={};let b=0;for(const k in this.m)n[k]=0;const mag=p.has('magnet'),t=[0,0,0];

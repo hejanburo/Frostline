@@ -42,18 +42,28 @@ Yönetmen her satırda ulaşılabilir konum kümesini izler; küme boşalırsa s
 | `tests/audio.html` | 58 ses, hata yok; tepe değerleri sınırlayıcı öncesi 0,03-1,75 |
 | Bellek | Art arda 8 sürüşte geometri sayısı sabit |
 
-Kare hızı (Iris Pro 5200, 450×800 görünüm, 75 Hz ekran, dinamik çözünürlük açık):
+Kare hızı (Iris Pro 5200, 390×844 görünüm, 3× piksel yoğunluğu benzetimi, 75 Hz ekran, Düşük = telefon profili):
 
-| Profil / biyom | FPS | %95 kare | İç çözünürlük |
+| Biyom | FPS | %95 kare | İç çözünürlük |
 |---|---|---|---|
-| Orta / Aurora | 55 | 27 ms | 376×669 |
-| Orta / Volkan | 69 | 27 ms | 410×730 |
-| Orta / Katedral | 60 | 27 ms | 291×517 |
-| Orta / Gökyüzü | 75 | 13 ms | 428×760 |
-| Orta / Hollow | 72 | 14 ms | 428×760 |
-| Yüksek / Aurora | 62 | 27 ms | 306×544 |
+| Hollow | 75 | 13 ms | 367×794 |
+| Katedral (en ağır) | 56 | 27 ms | 367×794 |
 
-Bu kart 2013 modelidir; hız, iç çözünürlük düşürülerek tutuluyor.
+Gerçek telefonda ölçüm yapılmadı; değerler masaüstü tarayıcıda telefon koşulları taklit edilerek alındı.
+
+## Görüntü bozulmaları ve kararlılık
+
+| Sorun | Neden | Çözüm |
+|---|---|---|
+| Tırtıklı, noktalı kenarlar | Düşük profilde kenar yumuşatma yoktu, 2,3× büyütülüyordu | MSAA 2× + FXAA iç çözünürlükte, ayrı Catmull-Rom büyütme |
+| Raylarda renkli benek | Cilalı çelik, çatlak ışıması dalına giriyordu | Dal çelik için kapatıldı |
+| Uzakta kopuk ray ve ayaklar | 1 pikselden ince geometri | Köşe gölgelendiricide en az piksel kalınlığı |
+| Kırmızı/mavi çift kenar | Renk sapması efekti | Kaldırıldı |
+| Olası siyah/titrek piksel | Ters kenarlı `smoothstep`, NaN | Güvenli sürüm, NaN temizliği |
+| Sürüşte takılma | Çözünürlük değişince tüm tamponların yeniden kurulması, tek karede parça ve model üretimi | Sabit tampon + alt görüş alanı, dilimli kurulum, önceden üretim |
+| Oyundan atma | Bellek tepe noktası, bağlam kaybı | Sıralı doku çözme, 256² doku, R11G11B10F tampon, bağlam kaybında otomatik devam, çökme sonrası hafif profil |
+
+`tests/harness.js` `hitch()`: 10,5 km hikâyede 4 ms'yi aşan güncelleme 45'ten 10'a, en uzunu 14,9'dan 8,9 ms'ye indi.
 
 ## Bilinen sınırlar
 

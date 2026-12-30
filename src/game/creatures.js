@@ -1,12 +1,12 @@
 // Yaratık yapay zekâsı. Engel rolündeki yaratıklar (havuzlu) + ana takipçi The Hollow.
-import * as THREE from '../../vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';import {SST} from '../render/shaders.js';
 import * as A from '../gen/actors.js';import {PROPS} from '../gen/props.js';import {LW} from './player.js';import {U} from '../render/engine.js';
 import {clamp,lerp,smooth,damp,rng} from '../core/util.js';
 export const KIND={};// {hollow,crawler,wraith,beast}
 export async function sculptAll(on){const L=[['hollow',A.hollowGeo],['crawler',A.crawlerGeo],['wraith',A.wraithGeo],['beast',A.beastGeo]];for(let i=0;i<L.length;i++){on(i/L.length,L[i][0]);await new Promise(r=>setTimeout(r,16));KIND[L[i][0]]??=L[i][1]()}on(1)}
 const eyeGeo=()=>new THREE.PlaneGeometry(1,1);
 export const eyeMat=(c=[2,1.2,.25])=>new THREE.ShaderMaterial({uniforms:{...U,uC:{value:new THREE.Color(...c)},uO:{value:0},uS:{value:0}},vertexShader:`varying vec2 vU;void main(){vU=uv*2.-1.;vec4 c=modelViewMatrix*vec4(0,0,0,1);vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));gl_Position=projectionMatrix*(c+vec4(position.xy*s,0,0));}`,
-  fragmentShader:`varying vec2 vU;uniform vec3 uC;uniform float uO,uS;float eye(vec2 p){float w=(1.-p.x*p.x)*.62*uO;float l=smoothstep(w,w-.12,abs(p.y))*step(abs(p.x),1.);float ir=smoothstep(.62,.35,length(p*vec2(1.,1.)-vec2(uS*.25,0.)));float sl=smoothstep(.05,.13,abs(p.x-uS*.25)+max(0.,abs(p.y)-.34)*.5);return l*(.12+ir*sl*1.3);}void main(){float k=eye(vU*1.15);float g=exp(-dot(vU,vU)*3.5)*.22*uO;gl_FragColor=vec4(uC*(k*1.8+g),clamp(k+g,0.,1.));}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  fragmentShader:SST+`varying vec2 vU;uniform vec3 uC;uniform float uO,uS;float eye(vec2 p){float w=(1.-p.x*p.x)*.62*uO;float l=smoothstep(w,w-.12,abs(p.y))*step(abs(p.x),1.);float ir=smoothstep(.62,.35,length(p*vec2(1.,1.)-vec2(uS*.25,0.)));float sl=smoothstep(.05,.13,abs(p.x-uS*.25)+max(0.,abs(p.y)-.34)*.5);return l*(.12+ir*sl*1.3);}void main(){float k=eye(vU*1.15);float g=exp(-dot(vU,vU)*3.5)*.22*uO;gl_FragColor=vec4(uC*(k*1.8+g),clamp(k+g,0.,1.));}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 class Unit{constructor(k){this.k=k;this.free=true}}
 export class CreaturePool{
   constructor(eng,world,fx,au){Object.assign(this,{e:eng,w:world,fx,a:au});this.g=new THREE.Group();eng.scene.add(this.g);this.all=[];this.mk=eng.uber({cr:1,ghost:1});this.mb=eng.uber({cr:2,ghost:1});this.mb.uniforms.uRim.value=1.6;this.mb.uniforms.uRimC.value.setRGB(.25,.9,.8);this.mk.uniforms.uRim.value=.9;this.hand=PROPS.hand(rng(4),1);this.crate=PROPS.crystal(rng(8),1)}

@@ -1,15 +1,15 @@
 // Sürüş: tüm sistemleri birbirine bağlayan oyun döngüsü (yönetmen, oyuncu, dünya, yaratıklar, kamera, ses).
 import * as THREE from '../../vendor/three.module.js';
 import {World,LW} from '../world/world.js';import {ZONES,BIOMES} from '../world/zones.js';import {Director} from './director.js';import {Player,autopilot,EYE,DUCK} from './player.js';
-import {Obstacles,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,KIND,eyeMat} from './creatures.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
+import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,KIND,eyeMat} from './creatures.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
 import {Particles} from '../render/effects.js';import {U} from '../render/engine.js';import {S,save} from '../core/save.js';import {MIS} from './story.js';
 import {clamp,lerp,damp,smooth,rng,noise2} from '../core/util.js';
 // Trenin ön koltuktan görünen kısmı: çelik burun, emniyet barı ve ekibin feneri
 function trainGeo(){const b=new Builder(),P=(c,m)=>({l:L.METAL,cov:-2,ice:m,c}),hull=P([.16,.19,.25],.25),trim=P([1.5,1.55,1.6],1);
   b.add(warp(ico(4),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:.5)]),hull,xf(0,.03,-.85));
-  b.add(tube(Array.from({length:25},(_,i)=>{const a=-Math.PI*.99+i/24*Math.PI*.98;return[Math.cos(a)*.425,.06,-.85+Math.sin(a)*1.095]}),.02,7),trim);
-  for(const s of[-1,1]){b.add(cyl(14,2,.10,.10),P([.5,.52,.56],.8),xf(s*.90,.20,-1.25,0,0,s*Math.PI/2))}
-  b.add(tube([[-.40,.22,-.28],[-.39,.46,-.46],[-.31,.55,-.54],[0,.565,-.56],[.31,.55,-.54],[.39,.46,-.46],[.40,.22,-.28]],.026,8),P([.8,.84,.9],.9));
+  b.add(tube([[-.40,.05,-.30],...Array.from({length:33},(_,i)=>{const a=-Math.PI+i/32*Math.PI;return[Math.cos(a)*.412,.035,-.85+Math.sin(a)*1.10]}),[.40,.05,-.30]],.034,9),trim);
+  // emniyet barı: süperelips yay, köşesiz
+  b.add(tube(Array.from({length:29},(_,i)=>{const a=Math.PI*(1-i/28),c=Math.cos(a),q=Math.pow(Math.sin(a),.45);return[Math.sign(c)*Math.pow(Math.abs(c),.5)*.40,.20+.36*q,-.26-.30*q]}),.024,10),P([.8,.84,.9],.9));
   const y=.34,z=-1.55;b.add(cyl(10,1,.055,.02),trim,xf(0,y-.05,z));b.add(cyl(10,2,.038,.095),{l:L.SNOW,c:[1.8,1.25,.5],e:.55},xf(0,y-.03,z));b.add(cyl(10,1,v=>.058*(1-v*.8),.045),trim,xf(0,y+.065,z));b.add(cyl(8,1,.016,.2),trim,xf(0,y-.24,z));return b.build()}
 export class Game{
   constructor(eng,au,ui){this.e=eng;this.a=au;this.ui=ui;this.fx=new Particles(eng.scene,2600);this.fx.k=eng.q.parts;this.mode='menu';this.frame=0;this.cam={roll:0,fov:80,sh:0,up:null};
@@ -19,7 +19,7 @@ export class Game{
   // Tüm gölgelendirici varyantlarını açılışta derlet: oyun içinde ilk karşılaşma takılması olmasın
   prewarm(){const g=new THREE.Group(),b=new THREE.BoxGeometry(.01,.01,.01),w=this.w,o=this.ob,add=(m,inst)=>{const x=inst?new THREE.InstancedMesh(b,m,1):new THREE.Mesh(b,m);if(inst)x.setMatrixAt(0,new THREE.Matrix4());x.frustumCulled=false;x.castShadow=x.receiveShadow=true;g.add(x)};this.keep=[markMat(),eyeMat(),aimMat(),this.beam.material];
     for(const m of[o.m,...Object.values(o.jet),o.laser,o.eyeb,...this.keep,w.fall,w.mT,w.mD,w.mS,this.e.uber({world:1,double:1}),this.e.uber({world:1,encl:1}),w.mP,this.it.sh.material])add(m);for(const m of[w.mP,w.mPE,w.mPS,w.mPB,w.mP2,this.it.bub.material])add(m,1);const P=this.e.cam.position;g.position.copy(P);
-    const fake=[];for(const k of['crawler','wraith','slam','hslam','stalker','mimic'])fake.push(this.cre.take({k}));this.hol.g.visible=true;w.cs.forEach(c=>c.visible=true);this.e.scene.add(g);this.e.render(0);this.e.scene.remove(g);fake.forEach(c=>this.cre.give(c));this.hol.g.visible=false}
+    const fake=[];for(const k of['crawler','wraith','slam','hslam','stalker','mimic'])fake.push(this.cre.take({k}));this.hol.g.visible=true;w.cs.forEach(c=>c.visible=true);this.e.scene.add(g);this.e.dyn=.8;this.e.view();this.e.render(0);this.e.dyn=1;this.e.view();this.e.render(0);this.e.scene.remove(g);fake.forEach(c=>this.cre.give(c));this.hol.g.visible=false}
   // sahne dizisi: hikâye -> bölümler sırayla; sonsuz -> açık biyomlar karışık, 'pass' bağlantı merkezi
   sequence(mode,b0,seed){const r=rng(seed*17+3),out=[];let story=b0,last=-1;return i=>{while(out.length<=i){let b;if(mode=='ride')b=story++%12;else if(mode=='story'){b=Math.min(story++,99);if(b>11){out.push({id:'pass',end:1});continue}}else if(mode=='biome')b=b0;else{const free=S.set.free?12:S.unlocked;if(!out.length)b=b0;else{const L=[...Array(free).keys()].filter(x=>x!=last);b=L.length?r.pick(L):0;if(out.length>6&&r.chance(.35)&&out[out.length-1].id!='pass')out.push({id:'pass',hub:1})}}last=b;const Z=BIOMES[b].zones;for(const id of Z)out.push({id,b,first:id==Z[0],last:id==Z[Z.length-1]})}return out[i]}}
   start(mode,biome=0,seed=Date.now()%1e6){this.bank();this.bk=null;this.ended=0;this.clear();this.mode=mode;this.seed=seed;this.b0=biome;const diff=mode=='menu'||mode=='ride'?0:mode=='story'?biome*420:mode=='biome'?biome*300:Math.min(800,S.unlocked*60);
@@ -57,6 +57,11 @@ export class Game{
   enter(first){const s=this.w.span(this.p.d);if(s.id!=this.zoneId){this.zoneId=s.id;if(s.b!==undefined&&s.b!==this.biome){const old=this.biome;this.biome=s.b;this.a.setBiome(s.b);this.hol.skin(s.b);this.m={shard:0,clean:0,escape:0,over:0,under:0,near:0,relic:0,boss:0};this.mdone=[];this.b1=this.p.d;if(this.mode!='menu'){this.st.maxB=Math.max(this.st.maxB,s.b);if(this.mode=='story'){S.chapter=Math.max(S.chapter,s.b);if(!S.set.free||s.b<S.unlocked)S.unlocked=Math.max(S.unlocked,Math.min(12,s.b+1));if(old>=0&&!S.logs.includes(old)){S.logs.push(old);this.ui.log(old)}save()}setTimeout(()=>this.ui.chapter(s.b,this.mode),first?900:300);if(!first)this.a.play('bell',0,.5)}}
       if(s.end&&!this.ended){this.ended=1;if(!S.logs.includes(11))S.logs.push(11);save();this.ui.ending(this)}}}
   missions(){const L=MIS[this.biome];if(!L||this.mode=='menu'||this.mode=='ride')return;for(let i=0;i<3;i++){const q=L[i],id=this.biome+'_'+i;if((this.m[q.m]||0)>=q.n&&!this.mdone.includes(i)){this.mdone.push(i);const nw=!S.missions[id];S.missions[id]=1;const r=nw?60+this.biome*15:15;this.st.shards+=r;this.st.score+=500;this.ui.mission(q,r);this.a.play('unlock');save()}}}
+  // Isınma kuyruğu: ilk karşılaşmada geometri üretip takılmamak için gelecek sahnelerin modelleri önceden hazırlanır
+  warmZone(id){const W=this.warmed||(this.warmed=new Set()),Q=this.wq||(this.wq=[]);if(W.has(id))return;W.add(id);this.w.warm(ZONES[id],Q);warmObs(ZONES[id],Q)}
+  warmStep(ms){const t=performance.now();while(this.wq?.length&&performance.now()-t<ms)this.wq.shift()()}
+  // Yükleme perdesi arkasında: seçilen bölümün tamamı
+  async warmStart(b,onP){for(const id of BIOMES[b].zones)this.warmZone(id);const n=this.wq.length||1;while(this.wq.length){this.warmStep(24);onP?.(1-this.wq.length/n);await new Promise(r=>setTimeout(r))}}
   bot(on=true){this.auto=on}
   update(rdt){if(!this.w)return;const p=this.p,e=this.e,P=e.P;this.frame++;if(this.pause)rdt=0;rdt=Math.min(rdt,.05);
     this.hitT=Math.max(0,(this.hitT||0)-rdt);const slow=p.has('slow');const tsT=this.hitT>0?.28:p.dead=='caught'?.45:1;this.ts=damp(this.ts,tsT,this.hitT>0?40:7,rdt);const dt=rdt*this.ts;U.uTime.value+=dt*(slow?.6:1);
@@ -68,9 +73,10 @@ export class Game{
     if(this.mode!='menu'&&this.mode!='ride')this.hol.update(p,dt,k=>{if(k=='escape'){this.m.escape++;this.st.escape++;this.ui.pop('escape');this.bonus(200)}else if(k=='seen'&&!this.seen){this.seen=1;this.ui.pop('seen')}});else this.hol.g.visible=false;
     this.ambient(dt);this.camera(rdt);const dark=smooth(.5,.12,this.w.env?.amS[1]||0);this.w.pv=(this.w.pv||new THREE.Vector3()).set(0,0,-p.v);this.w.fogMul=1;
     this.flareT=Math.max(0,(this.flareT||0)-rdt*.8);const lp=this.w.path.point(p.d+5.5,p.u*.4,2.0,[0,0,0]),lk=.8+1.5*Math.max(this.w.env?.encl||0,dark)+this.flareT*14+this.shotT*3;this.w.torch={x:lp[0],y:lp[1],z:lp[2],r:15+this.flareT*34+this.shotT*10,c:[2.3*lk,1.55*lk,.85*lk]};this.shotT=Math.max(0,this.shotT-rdt*5);this.beam.visible=this.shotT>0;this.beam.material.uniforms.uA.value=this.shotT;
+    if(!this.wq?.length){const a=this.w.span(p.d).i,q=this.w.spans[a+1];if(q)this.warmZone(q.z.id)}else if(this.frame%3==0)this.warmStep(1);
     this.w.update(p.d,dt,false);this.fx.flush();const sp=this.w.path.point(p.d+11,0,0,[0,0,0]);e.aimSun(...sp);
     // ekran efektleri
-    const near=this.hol.near,v=p.v,mb=S.set.blur;const bl=(this.mode=='menu'?0:clamp((v-13)/18)*.12+(p.has('boost')?.08:0)+(this.ob.shake>.6?.02:0))*mb;P.blur.value=damp(P.blur.value,bl,5,rdt);P.ca.value=damp(P.ca.value,(p.has('ghost')?.09:0)+(this.hitT>0?.12:0)+near*.03+.003,8,rdt);P.danger.value=damp(P.danger.value,this.mode=='menu'?0:near*.75+(p.dead?.25:0),3,rdt);P.slow.value=damp(P.slow.value,slow?1:0,5,rdt);
+    const near=this.hol.near,v=p.v,mb=S.set.blur;const bl=(this.mode=='menu'?0:clamp((v-13)/18)*.085+(p.has('boost')?.08:0)+(this.ob.shake>.6?.02:0))*mb;P.blur.value=damp(P.blur.value,bl,5,rdt);P.danger.value=damp(P.danger.value,this.mode=='menu'?0:near*.75+(p.dead?.25:0),3,rdt);P.slow.value=damp(P.slow.value,slow?1:0,5,rdt);
     const E=this.w.env;P.frost.value=damp(P.frost.value,0,1,rdt);P.drops.value=damp(P.drops.value,['falls','geyser'].includes(this.zoneId)?.5:E.storm>.5?.55:0,1,rdt);this.fade=damp(this.fade,0,2.2,rdt);let fd=this.fade;if(p.dead){this.deadT+=rdt;fd=Math.max(fd,smooth(1.5,2.4,this.deadT)*.85);if(this.deadT>2.1&&!this.over)this.finish()}P.fade.value=fd;
     this.a.listen(e.cam);this.a.update(rdt,{snd:this.w.cur?.z.snd,speed:v,rail:this.over||p.dead?0:clamp(v/30),climb:this.w.path.at(p.d,{}).g,threat:Math.max(near,this.inBoss?.8:0,this.hol.threat*.35),play:this.mode!='menu'&&!this.over?1:0})}
   // Vagon: rayda kalır, yatınca dingil üstünde sallanır

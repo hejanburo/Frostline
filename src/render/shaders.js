@@ -1,7 +1,13 @@
 // Paylaşılan GLSL parçaları: gökyüzü, sis, IBL, uber materyal.
+// Ters kenarlı smoothstep GLSL'de tanımsızdır (bazı telefon GPU'larında siyah/titrek piksel) -> güvenli sürüm
+export const SST=`float sst(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+#define smoothstep sst
+`;
 export const COMMON=/*glsl*/`
 uniform float uTime;uniform vec3 uSunDir,uSunCol,uAmbS,uAmbG,uFogCol,uFogSun;uniform vec4 uFogP;// yoğunluk,yükseklik,düşüm,kapalı mekan
 uniform sampler2D uNoise,uEnv;uniform float uEnvI;uniform vec4 uPL[6];uniform vec3 uPC[6];
+${SST}// NaN/sonsuz pikseller bloom ile kareye yayılıp siyah blok yapar -> kaynağında temizle
+vec3 safe(vec3 c){return any(isnan(c))||any(isinf(c))?vec3(0.):clamp(c,vec3(0.),vec3(60.));}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec4 nz(vec2 p){return texture(uNoise,p);}
 vec2 eq(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
@@ -47,8 +53,8 @@ vec3 sky(vec3 d,bool hi){
 const T=[.22,.10,.13,.45,.42,.5,.42,.3,.16,.24,.2,.22,.2,.3,1.6,.9],M=[0,0,0,0,0,.45,.6,0,0,0,0,0,0,0,0,0],S=[.4,.35,1,.8,.8,.75,.2,.85,.3,.5,.7,1,.8,.8,0,0];
 const B=[1,1.25,1,1.3,1.35,1.3,2.4,1.25,1.7,1.1,1.3,1,1.25,1.3,1.2,1.1];const F=(n,a)=>`const float ${n}[16]=float[16](${a.map(v=>v.toFixed(3)).join(',')});`;
 export const UBER_V=/*glsl*/`
-attribute vec4 tint;attribute vec4 mat;varying vec3 vW,vN,vP,vNL;varying vec4 vT;varying vec2 vC;flat varying ivec2 vL;varying float vR;
-uniform float uTime;
+attribute vec4 tint;attribute vec4 mat;varying vec3 vRl,vN,vP,vNL;varying vec4 vT;varying vec2 vC;flat varying ivec2 vL;varying float vR;
+uniform float uTime,uPix;uniform vec4 uRng;
 #include <common>
 #include <skinning_pars_vertex>
 #include <shadowmap_pars_vertex>
@@ -64,7 +70,7 @@ void main(){
  #include <skinning_vertex>
  float sc=length(modelMatrix[1].xyz);vR=.5;
  #ifdef USE_INSTANCING
-  sc*=length(instanceMatrix[1].xyz);vR=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*4375.5);
+  sc*=length(instanceMatrix[1].xyz);vec2 ih=mod(floor((modelMatrix*instanceMatrix[3]).xz*2.),289.);vR=fract(sin(dot(ih,vec2(12.98,78.23)))*4375.5);
   #ifdef SWAY
    float sw=max(transformed.y,0.);transformed.xz+=(vec2(sin(uTime*1.3+vR*30.),cos(uTime*1.1+vR*20.))*.012+sin(uTime*3.7+transformed.x*2.+vR*9.)*.006)*sw*uWind;
   #endif
@@ -72,6 +78,12 @@ void main(){
    transformed.y+=sin(uTime*.7+vR*40.)*.045+transformed.x*sin(uTime*.5+vR*20.)*.03;
   #endif
  #endif
+ // İnce çelik (ray, travers, ayak) uzakta 1 pikselin altına inip kopmasın: piksel ayak izi kadar kalınlaştır
+ if(mat.z<-1.5){vec4 q=vec4(transformed,1.);
+  #ifdef USE_INSTANCING
+   q=instanceMatrix*q;
+  #endif
+  transformed+=normal*max(-(modelViewMatrix*q).z*uPix*.5-.008,0.);}
  #include <project_vertex>
  #include <worldpos_vertex>
  #include <shadowmap_vertex>
@@ -79,13 +91,17 @@ void main(){
  #ifdef USE_INSTANCING
   w=instanceMatrix*w;
  #endif
- vW=(modelMatrix*w).xyz;vN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz);
+ vec3 vW=(modelMatrix*w).xyz;vRl=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;vN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz);
  #ifdef WORLDMAP
   vP=vW;vNL=vN;
  #else
   vP=position*sc;vNL=normal;
  #endif
- vT=tint;vC=mat.zw;vL=ivec2(mat.xy+.5);
+ vT=tint;vC=mat.zw;
+ #ifdef FARM
+  vT=vec4(uRng.rgb,0.);vC.x=uRng.w;
+ #endif
+ vL=ivec2(mat.xy+.5);
 }`;
 export const UBER_F=/*glsl*/`
 precision highp sampler2DArray;
@@ -96,7 +112,8 @@ ${COMMON}
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 uniform sampler2DArray uAlb,uNrm;uniform float uWet,uGhost,uRim,uEmis,uFade;uniform vec3 uRimC;
-varying vec3 vW,vN,vP,vNL;varying vec4 vT;varying vec2 vC;flat varying ivec2 vL;varying float vR;
+// vRl: kameraya göre konum. Başlangıçtan 10 km ötede bile türevler ve normaller hassas kalır
+varying vec3 vRl,vN,vP,vNL;varying vec4 vT;varying vec2 vC;flat varying ivec2 vL;varying float vR;
 ${F('LT',T)}${F('LM',M)}${F('LS',S)}${F('LB',B)}
 uniform vec3 uCrk;
 vec2 ax(vec3 p,int a){return a==0?p.zy:a==1?p.xz:p.xy;}
@@ -104,11 +121,17 @@ void main(){
  #ifdef GHOST
   if(uGhost>0.&&ign(gl_FragCoord.xy+uTime*60.)<uGhost)discard;
  #endif
- vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 toC=cameraPosition-vW;float dist=length(toC);vec3 V=toC/dist;
+ vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 vW=vRl+cameraPosition,toC=-vRl;float dist=length(toC);vec3 V=toC/dist;
  float dn=ign(gl_FragCoord.xy);
  if(uFade>0.&&dist<uFade&&dn>smoothstep(uFade*.35,uFade,dist))discard;
- vec3 b=pow(abs(vNL),vec3(7.));b/=b.x+b.y+b.z;int a=dn<b.x?0:dn<b.x+b.y?1:2;
- vec3 px=dFdx(vP),py=dFdy(vP);int l=vL.x;float s=LT[l];vec2 q=ax(vP,a),qx=ax(px,a),qy=ax(py,a);
+ vec3 b=pow(abs(vNL),vec3(9.));b/=max(b.x+b.y+b.z,1e-5);int a=dn<b.x?0:dn<b.x+b.y?1:2;
+ 
+ #ifdef WORLDMAP
+ vec3 px=dFdx(vRl),py=dFdy(vRl);
+ #else
+ vec3 px=dFdx(vP),py=dFdy(vP);
+ #endif
+ int l=vL.x;float s=LT[l];vec2 q=ax(vP,a),qx=ax(px,a),qy=ax(py,a);
  vec2 uv=q*s;vec3 alb=textureGrad(uAlb,vec3(uv,l),qx*s,qy*s).rgb;vec3 nr=textureGrad(uNrm,vec3(uv,l),qx*s,qy*s).rgb;
  float macro=nz(q*.013+vR).r*.6+nz(q*.061).g*.4;
  alb=mix(vec3(dot(alb,vec3(.3,.6,.1))),alb,LS[l]);alb*=LB[l];float metal=LM[l];float ice=vC.y;vec3 tn=vT.rgb*2.;
@@ -122,17 +145,23 @@ void main(){
  }
  alb*=tn*(pol?.9+macro*.2:.62+macro*.76);
  float cov=vC.x>0.?smoothstep(0.,.3,N.y-(1.-vC.x)*1.05+(macro-.5)*.7+(nr.b-.5)*.2):0.;
- if(cov>.01){int m=vL.y;float t=LT[m];vec3 ca=textureGrad(uAlb,vec3(q*t,m),qx*t,qy*t).rgb;vec3 cn=textureGrad(uNrm,vec3(q*t,m),qx*t,qy*t).rgb;
+ if(cov>.01){int m=vL.y;float t=LT[m];vec3 ca=textureGrad(uAlb,vec3(q*t,m),qx*t,qy*t).rgb;
+  #ifdef LOW
+  vec3 cn=vec3(.5,.5,.8);
+  #else
+  vec3 cn=textureGrad(uNrm,vec3(q*t,m),qx*t,qy*t).rgb;
+  #endif
+
   if(m==0)ca*=1.2*mix(vec3(.82,.92,1.08),vec3(1.05),macro);
   alb=mix(alb,ca,cov);nr=mix(nr,cn,cov);metal*=1.-cov;ice*=1.-cov*.85;}
  // Türev tabanlı teğet uzayı
  vec2 nxy=(nr.xy*2.-1.)*(ice>.3?.75:1.)*clamp(1.6-dist*.012,.35,1.);
- vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec3 d2=cross(dp2,N),d1=cross(N,dp1);vec3 Tn=d2*qx.x+d1*qy.x,Bn=d2*qx.y+d1*qy.y;
+ vec3 dp1=dFdx(vRl),dp2=dFdy(vRl);vec3 d2=cross(dp2,N),d1=cross(N,dp1);vec3 Tn=d2*qx.x+d1*qy.x,Bn=d2*qx.y+d1*qy.y;
  float im=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-20));vec3 n=normalize(Tn*im*nxy.x+Bn*im*nxy.y+N*sqrt(max(1.-dot(nxy,nxy),.05)));
  float rough=clamp(nr.b,.08,1.);if(cov>.5&&vL.y==0)rough=.75;
  float wet=uWet*smoothstep(.2,.8,N.y*.5+.5)*(1.-ice);wet*=smoothstep(.25,.6,macro+uWet*.3);rough=mix(rough,.12,wet*.85);alb*=1.-.45*wet;
  if(ice>.3)rough=clamp(rough*.62,.09,.6);
- float nl=dot(n,uSunDir),nv=max(dot(n,V),.03);float sh=nl>-.4?getShadowMask():1.;
+ float nl=dot(n,uSunDir),nv=clamp(dot(n,V),.03,1.);float sh=nl>-.4?getShadowMask():1.;
  float occ=clamp(1.-dot(nxy,nxy)*.7,.3,1.);
  #ifdef ENCL
   sh*=uFogP.w;
@@ -144,7 +173,7 @@ void main(){
  #endif
  vec3 f0=mix(vec3(ice>.3?.05:.04),alb,metal);f0=mix(f0,vec3(.06),wet);
  vec3 H=normalize(V+uSunDir);float nh=max(dot(n,H),0.);float r2=rough*rough;r2*=r2;float D=r2/(3.1416*pow(nh*nh*(r2-1.)+1.,2.)+1e-4);
- float G=.25/mix(nv*max(nl,.01),1.,.35+rough*.4);vec3 Fh=f0+(1.-f0)*pow(1.-max(dot(H,V),0.),5.);
+ float G=.25/mix(nv*max(nl,.01),1.,.35+rough*.4);vec3 Fh=f0+(1.-f0)*pow(1.-clamp(dot(H,V),0.,1.),5.);
  vec3 spec=uSunCol*min(D*G,18.)*Fh*max(nl,0.)*sh;
  vec3 Fr=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);vec3 R=reflect(-V,n);
  spec+=mix(env(R,rough*5.5)*uEnvI,uAmbS*.7,uFogP.w*.8)*Fr*occ;
@@ -155,13 +184,13 @@ void main(){
  if(ice>.01){float th=pow(max(dot(-V,normalize(uSunDir+N*.35)),0.),3.);float wr=max(nl*.5+.5,0.);
   vec3 tl=vec3(.10,.55,.78)*tn;c+=ice*tl*(uSunCol*(th*.75+wr*wr*.14)*mix(sh,1.,.45)+uAmbS*(.35+.5*pow(1.-nv,2.))+env(-N,5.)*uEnvI*.25)*(.45+macro*.9);}
  c+=vT.rgb*2.*vT.a*uEmis;
- if(vC.x<-.1){vec2 k=q*.085;k+=(nz(q*.03).rg-.5)*.25;float e=abs(nz(k).r-.5),e2=abs(nz(k*2.7+.3).g-.5);float g=smoothstep(.022,.0,e)+smoothstep(.013,0.,e2)*.45;g*=smoothstep(.35,.65,nz(q*.02+.6).b);c+=uCrk*(g*3.2+smoothstep(.09,0.,e)*.16)*(.75+.25*sin(uTime*1.7+q.x));}
+ if(vC.x<-.1&&!pol){vec2 k=q*.085;k+=(nz(q*.03).rg-.5)*.25;float e=abs(nz(k).r-.5),e2=abs(nz(k*2.7+.3).g-.5);float g=smoothstep(.022,.0,e)+smoothstep(.013,0.,e2)*.45;g*=smoothstep(.35,.65,nz(q*.02+.6).b);c+=uCrk*(g*3.2+smoothstep(.09,0.,e)*.16)*(.75+.25*sin(uTime*1.7+q.x));}
  #ifdef GHOST
   c+=uRimC*pow(1.-nv,3.)*uRim;
  #endif
   #ifdef FARM
-  gl_FragColor=vec4(mix(c,fogColor(-V),min(.86,fogAmt(vW)*.62+.12)),1.);
+  gl_FragColor=vec4(safe(mix(c,fogColor(-V),min(.86,fogAmt(vW)*.62+.12))),1.);
  #else
-  gl_FragColor=vec4(applyFog(c,vW),1.);
+  gl_FragColor=vec4(safe(applyFog(c,vW)),1.);
  #endif
 }`;
