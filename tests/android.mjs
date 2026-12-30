@@ -14,24 +14,26 @@ async function connect(){for(let i=0;i<60;i++){try{const pid=adb('shell','pidof'
 const cmd=(method,params={},ms=120000)=>new Promise((y,n)=>{const i=++id,t=setTimeout(()=>{wt.delete(i);n(Error('timeout '+method))},ms);wt.set(i,m=>{clearTimeout(t);wt.delete(i);y(m.result)});ws.send(JSON.stringify({id:i,method,params}))});
 const ev=async(s,ms)=>{const r=await cmd('Runtime.evaluate',{expression:`(async()=>{${s}})()`,awaitPromise:true,returnByValue:true},ms);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
 const until=async(s,n=60,g=2000)=>{for(let i=0;i<n;i++){try{const v=await ev('return '+s);if(v)return v}catch{}await sl(g)}return null};
+const N="const n=await import('/www/src/core/native.js');";
 try{
-  adb('shell','wm','size','360x640');adb('shell','wm','density','160');
-  adb('install','-r','out/Frostline-test.apk');adb('logcat','-c');adb('shell','am','start','-W','-n',PK+'/com.hejanburo.frostline.MainActivity');
-  ok('WebView bağlantısı',await connect());await ev('window.__hold=1',60000).catch(()=>{});await sl(3000);shot('1-acilis');
-  ok('oyun açıldı',await until(`!!window.FROST&&document.getElementById('boot').classList.contains('off')`,150));await ev('window.__hold=1');await sl(1500);shot('2-menu');
-  log('sayfa',await ev(`return{ua:navigator.userAgent,native:!!window.FrostNative,q:FROST.eng.qName,w:innerWidth,h:innerHeight,sat:getComputedStyle(document.documentElement).getPropertyValue('--sat')}`));
-  const ads=await until(`(await import('./src/core/native.js')).ads.rewarded&&(await import('./src/core/native.js')).ads.interstitial`,40);log('reklam durumu',await ev(`const{ads}=await import('./src/core/native.js');return{r:ads.rewarded,i:ads.interstitial,p:ads.privacy}`));ok('test reklamları yüklendi',ads);
-  log('mağaza',await ev(`const{native}=await import('./src/core/native.js');return Promise.race([native.call('products','["kor_1000"]').then(x=>x,e=>'cevap: '+e.message),new Promise(r=>setTimeout(()=>r('CEVAP YOK'),15000))])`));
-  // 3B sürüş burada denenmez: ekran kartı olmayan sanal telefonda kare dakikalar sürer (oyunun kendisi tests/harness.js ile denenir)
-  await ev(`window.__hold=1;window.R={}`);
-  for(const[k,f]of[['interstitial','geçiş reklamı'],['rewarded','ödüllü reklam']]){if(!ads)break;
-    await ev(`const{native}=await import('./src/core/native.js');native.call('${k}').then(v=>R.${k}=v,e=>R.${k}='hata '+e.message);return 1`);
-    let t='';for(let n=0;n<20&&!/AdActivity/.test(t);n++){await sl(1500);t=top()}ok(f+' açıldı',/AdActivity/.test(t),t);await sl(4000);shot('3-'+k);
-    // ödül süresi dolsun, sonra kapat
-    await sl(k=='rewarded'?40000:8000);shot('4-'+k);for(let n=0;n<4&&/AdActivity/.test(top());n++){adb('shell','input','keyevent','4');await sl(3000)}
-    if(/AdActivity/.test(top())){adb('shell','input','tap','335','25');await sl(3000)}
+  adb('shell','wm','size','360x640');adb('shell','wm','density','160');adb('install','-r','out/Frostline-test.apk');adb('logcat','-c');
+  const go=()=>adb('shell','am','start','-W','-n',PK+'/com.hejanburo.frostline.MainActivity');go();
+  ok('WebView bağlantısı',await connect());
+  // 1) Köprü: ekran kartı olmayan sanal telefon 3B sahnede kapanabildiği için aynı uygulama içinde boş sayfada denenir
+  await cmd('Page.navigate',{url:'https://appassets.androidplatform.net/www/css/style.css'});await sl(4000);
+  ok('köprü',await until(`!!window.FrostNative`,20));await ev(N+`window.R={};n.ads.init();return 1`);
+  const ads=await until(`(await import('/www/src/core/native.js')).ads.rewarded&&(await import('/www/src/core/native.js')).ads.interstitial`,60);ok('test reklamları yüklendi',ads);
+  log('mağaza',await ev(N+`return Promise.race([n.native.call('products','["kor_1000"]').then(x=>x,e=>'cevap: '+e.message),new Promise(r=>setTimeout(()=>r('CEVAP YOK'),15000))])`));
+  if(ads)for(const[k,f]of[['interstitial','geçiş reklamı'],['rewarded','ödüllü reklam']]){
+    await ev(N+`n.native.call('${k}').then(v=>R.${k}=v,e=>R.${k}='hata '+e.message);return 1`);
+    let t='';for(let i=0;i<20&&!/AdActivity/.test(t);i++){await sl(1500);t=top()}ok(f+' açıldı',/AdActivity/.test(t),t);await sl(5000);shot('3-'+k);
+    await sl(k=='rewarded'?40000:8000);shot('4-'+k);for(let i=0;i<3&&/AdActivity/.test(top());i++){adb('shell','input','keyevent','4');await sl(3000)}
+    for(const x of['335','25'])if(/AdActivity/.test(top())){adb('shell','input','tap',x,'25');await sl(3000)}
     ok(f+' kapandı',!/AdActivity/.test(top()),top());await sl(2000);const v=await ev(`return R.${k}??null`,30000).catch(e=>e.message);ok(f+' oyuna sonuç verdi',v===true,v)}
-  await ev(`FROST.ui.shop();return 1`,30000);adb('shell','input','keyevent','4');await sl(3000);ok('geri tuşu mağazadan menüye',await ev(`return FROST.ui.scr=='menu'`,30000),top());
-  adb('shell','input','keyevent','4');await sl(3000);ok('geri tuşu menüden çıkarır',!/frostline.*MainActivity/.test(top()),top());
+  await ev(`__native.back=()=>{window.BK=1;return true};return 1`);adb('shell','input','keyevent','4');await sl(2500);ok('geri tuşu oyuna ulaşır',await ev('return window.BK===1')&&/MainActivity/.test(top()),top());
+  await ev(`__native.back=null;return 1`);adb('shell','input','keyevent','4');await sl(3000);ok('geri tuşu gerekince çıkarır',!/frostline.*MainActivity/.test(top()),top());
+  // 2) Oyunun kendisi açılır mı
+  adb('shell','am','force-stop',PK);await sl(1500);go();ok('yeniden bağlantı',await connect());
+  ok('oyun menüsü açıldı',await until(`!!window.FROST&&document.getElementById('boot').classList.contains('off')`,200));await ev('window.__hold=1').catch(()=>{});await sl(1500);shot('2-menu');
 }catch(e){ok('test',false,e.stack)}
 finish(0);
