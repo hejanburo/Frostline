@@ -40,6 +40,7 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 - Bölgelere özel engeller. Altın halka tehlikeyi, camgöbeği nişan ışıkla kırılabilen engeli gösterir.
 - **60 yaratık, her bölgede beş kendine özgü tür**: takipçi, tazı, sürüngen, uçan ve dev (örneğin Volkan: Lav Golemi, Kül Tazısı, Magma Akrebi, Kor İblisi, Magma Solucanı). Adların tam listesi `src/game/lore.js`, bedenleri `src/gen/bestiary.js` içindedir; ayrı iş parçacığında, yalnız gereken bölgeler için yontulur.
 - Bölgenin takipçisi uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar. Yakalanınca saldırganın türüne ve bölgeye göre değişen kısa bir sinematik sahne oynar; dokununca geçilir.
+- **Her bölgenin kendi parçası**: 12 özgün melodi. Bölge değişirken yeni parça, eskisi bitmeden altından girer (5 sn geçiş). Notalar `tools/compose.js`, dosyalar `assets/music`.
 - Hikâye (12 bölüm ve final), sonsuz hat, biyom seçimi, 36 görev, 6 güç, yükseltmeler, TR/EN.
 - Ayarlar > **Serbest keşif** tüm biyomları kilitsiz açar.
 
@@ -51,7 +52,8 @@ src/world   yol omurgası, biyom tablosu, 40 m'lik parça akışı
 src/gen     prosedürel modelleme, SDF yontucu, iskelet, yaratıklar
 src/render  render hattı, gölgelendiriciler, su / hava / parçacık
 src/game    yönetmen, oyuncu, engeller, yaratıklar, ana döngü, hikâye
-src/audio   ses sentezi ve uyarlanabilir müzik
+src/audio   ses sentezi, bölge parçaları ve geçişleri
+tools       parçaların notaları ve üreticisi (oyun yüklemez)
 src/ui      menüler ve HUD
 tests       geçilebilirlik benzetimi, tam oyun botu, ses ve kare hızı testleri
 ```

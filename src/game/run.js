@@ -66,7 +66,7 @@ export class Game{
   // Isınma kuyruğu: ilk karşılaşmada geometri üretip takılmamak için gelecek sahnelerin modelleri önceden hazırlanır
   warmZone(id){const W=this.warmed||(this.warmed=new Set()),Q=this.wq||(this.wq=[]);if(W.has(id))return;W.add(id);this.w.warm(ZONES[id],Q);warmObs(ZONES[id],Q)}
   // sıradaki bölge yaklaşınca yaratıklarını arka planda yont
-  foresee(){const a=this.w.span(this.p.d);for(let i=a.i+1;i<a.i+3;i++){const q=this.w.spans[i];if(q?.b!==undefined&&!forge.ready(q.b))return forge.ensure(q.b)}}
+  foresee(){const a=this.w.span(this.p.d);for(let i=a.i+1;i<a.i+3;i++){const q=this.w.spans[i];if(q?.b!==undefined&&q.b!==this.biome){this.a.prepare(q.b);if(!forge.ready(q.b))forge.ensure(q.b);return}}}
   warmStep(ms){const t=performance.now();while(this.wq?.length&&performance.now()-t<ms)this.wq.shift()()}
   // Yükleme perdesi arkasında: seçilen bölümün tamamı
   async warmStart(b,onP){let k=0;const f=forge.ensure(b,x=>k=x);for(const id of BIOMES[b].zones)this.warmZone(id);const n=this.wq.length||1;while(this.wq.length){this.warmStep(24);onP?.((1-this.wq.length/n)*.6+k*.4);await new Promise(r=>setTimeout(r))}await f;onP?.(1)}

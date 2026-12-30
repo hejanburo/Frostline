@@ -1,5 +1,5 @@
 // Tamamen sentezlenen ses motoru (örnek dosyası yok -> telif riski yok). 3B HRTF konumlama, mekân yankısı, uyarlanabilir müzik.
-import {clamp,lerp,rng} from '../core/util.js';
+import {clamp,lerp,rng} from '../core/util.js';import {Player} from './music.js';
 const buf={};
 function noise(c,kind='w'){const k=kind+c.sampleRate;if(buf[k])return buf[k];const n=c.sampleRate*3,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let a=0,p=[0,0,0];for(let i=0;i<n;i++){const w=Math.random()*2-1;if(kind=='b'){a=(a+.02*w)/1.02;d[i]=a*3.4}else if(kind=='p'){p[0]=.997*p[0]+w*.029;p[1]=.985*p[1]+w*.032;p[2]=.95*p[2]+w*.048;d[i]=(p[0]+p[1]+p[2]+w*.05)*1.6}else d[i]=w}return buf[k]=b}
 // Zarf yardımcıları
@@ -57,26 +57,27 @@ export const SFX={
  ui:(c,o,t)=>{O(c,o,t,{f:620,r:.09,g:.09});O(c,o,t+.03,{f:930,r:.15,g:.05});N(c,o,t,{f:5200,q:2,r:.04,g:.05})},uiBack:(c,o,t)=>O(c,o,t,{f:440,f2:310,r:.14,g:.10}),unlock:(c,o,t)=>{[293.7,440,587.3,880,1174.7].forEach((f,i)=>O(c,o,t+i*.11,{f,r:1.5,g:.11}));N(c,o,t,{f:2200,f2:8200,q:1,a:.55,r:.7,g:.07})}
 };
 const AMB={rail:[['b',240,.8,1.1],['p',620,2.2,.30],['w',2600,3,.035]],wind:[['p',420,.7,.55],['w',1500,2.2,.05]],fall:[['w',900,.35,.5],['b',220,.5,.9]],sea:[['p',520,.5,.42],['b',160,.6,.55]],river:[['w',1300,.6,.16],['p',500,.8,.25]],lava:[['b',170,.7,1],['p',330,2,.16]],rain:[['w',4200,.4,.17],['p',1400,.6,.16]],sand:[['w',2700,.7,.15],['p',650,1,.32]]};
-const SCALE=[[0,2,3,7,8,12,14,15],[0,1,3,6,7,12,13,15],[0,1,4,5,7,12,13,16],[0,3,5,6,10,12,15,18]];
 export class Audio{
-  constructor(){this.on=false;this.vol={master:.9,music:.7,sfx:1};this.q=0;this.lyr={};this.next=0;this.bar=0;this.threat=0;this.mus=1;this.voices=0;this.timer={}}
+  constructor(){this.on=false;this.vol={master:.9,music:.7,sfx:1};this.q=0;this.lyr={};this.next=0;this.bar=0;this.threat=0;this.voices=0;this.timer={}}
   start(){if(this.on){this.c.resume();return}const c=this.c=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});this.on=true;const G=(g,o)=>{const n=c.createGain();n.gain.value=g;n.connect(o);return n};const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.knee.value=10;lim.ratio.value=9;lim.attack.value=.003;lim.release.value=.22;lim.connect(c.destination);
-    this.master=G(this.vol.master*.8,lim);this.sfx=G(this.vol.sfx,this.master);this.amb=G(.55*this.vol.sfx,this.master);this.music=G(.5*this.vol.music,this.master);
+    this.master=G(this.vol.master*.8,lim);this.sfx=G(this.vol.sfx,this.master);this.amb=G(.55*this.vol.sfx,this.master);this.music=G(.8*this.vol.music,this.master);
     const ir=c.createBuffer(2,c.sampleRate*3.4,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<d.length;i++){const t=i/c.sampleRate;const w=(Math.random()*2-1)*Math.exp(-t*2.1);lp+=(w-lp)*Math.max(.08,.75-t*.28);d[i]=lp*(t<.012?t/.012:1)}for(const e of[.019,.031,.047,.071,.103])d[e*c.sampleRate*(1+ch*.07)|0]+=.5}
     const cv=c.createConvolver();cv.buffer=ir;this.rev=G(0,cv);const rg=G(.9,this.master);cv.connect(rg);this.sfx.connect(this.rev);this.amb.connect(this.rev);const mr=G(.3,cv);this.music.connect(mr);
     for(const k in AMB){const g=G(0,this.amb);this.lyr[k]=g;for(const[n,f,q,v]of AMB[k]){const s=c.createBufferSource();s.buffer=noise(c,n);s.loop=true;s.playbackRate.value=R(.85,1.1);const b=c.createBiquadFilter();b.type=n=='b'?'lowpass':'bandpass';b.frequency.value=f;b.Q.value=q;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=R(.05,.17);lg.gain.value=f*(k=='wind'?.45:.12);l.connect(lg).connect(b.frequency);l.start();s.connect(b).connect(G(v,g));s.start()}}
     this.buildMusic(G)}
-  buildMusic(G){const c=this.c;this.pad=G(0,this.music);const lp=this.plp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=1.2;lp.connect(this.pad);this.po=[0,7,12,15,-12].map((s,i)=>{const o=c.createOscillator();o.type=i==4?'sine':'sawtooth';o.detune.value=R(-9,9);const g=G(i==4?.45:.10,lp);o.connect(g);o.start();return{o,s}});this.per=G(0,this.music);this.mel=G(.8,this.music);this.root=36.7*2}
-  setBiome(b){const roots=[73.4,65.4,55,61.7,58.3,69.3,73.4,65.4,58.3,61.7,82.4,51.9];this.root=roots[b]||65;this.sc=SCALE[[0,1,2,3,1,0,0,3,1,2,0,3][b]];if(!this.on)return;const t=this.c.currentTime;for(const p of this.po)p.o.frequency.setTargetAtTime(this.root*Math.pow(2,p.s/12),t,1.2)}
-  setVol(){if(!this.on)return;const t=this.c.currentTime;this.master.gain.setTargetAtTime(this.vol.master*.8,t,.05);this.sfx.gain.setTargetAtTime(this.vol.sfx,t,.05);this.amb.gain.setTargetAtTime(.55*this.vol.sfx,t,.05);this.music.gain.setTargetAtTime(.5*this.vol.music,t,.05)}
+  buildMusic(G){this.per=G(0,G(.62,this.music));this.pl=new Player(this.c,this.music);if(this.b!==undefined)this.pl.go(this.b)}
+  // bölge değişince o bölgenin parçasına yumuşak geçiş; prepare sıradaki parçayı önceden hazırlar
+  setBiome(b){this.b=b;if(this.on)this.pl.go(b)}
+  prepare(b){if(this.on&&this.pl.cur?.b!==b)this.pl.prepare(b)}
+  setVol(){if(!this.on)return;const t=this.c.currentTime;this.master.gain.setTargetAtTime(this.vol.master*.8,t,.05);this.sfx.gain.setTargetAtTime(this.vol.sfx,t,.05);this.amb.gain.setTargetAtTime(.55*this.vol.sfx,t,.05);this.music.gain.setTargetAtTime(.8*this.vol.music,t,.05)}
   play(n,arg,g=1,vk=1){if(!this.on||this.c.state!='running')return;const o=this.c.createGain();o.gain.value=g;o.connect(this.sfx);VK=vk;SFX[n]?.(this.c,o,this.c.currentTime+.002,arg);VK=1;setTimeout(()=>o.disconnect(),7000)}
   at(n,p,g=1,vk=1){if(!this.on||this.c.state!='running'||this.voices>16)return;const c=this.c,P=c.createPanner();P.panningModel=this.lite?'equalpower':'HRTF';P.distanceModel='inverse';P.refDistance=7;P.rolloffFactor=1.05;P.maxDistance=160;P.positionX.value=p[0];P.positionY.value=p[1];P.positionZ.value=p[2];const o=c.createGain();o.gain.value=g*1.5;o.connect(P).connect(this.sfx);this.voices++;VK=vk;SFX[n]?.(c,o,c.currentTime+.002);VK=1;setTimeout(()=>{o.disconnect();P.disconnect();this.voices--},4200)}
   whisper(){if(!this.on)return;const a=Math.random()*6.28,l=this.lp||[0,0,0];this.at('whisper',[l[0]+Math.cos(a)*2,l[1],l[2]+Math.sin(a)*2+1],.55)}
-  cut(s=1.4){if(!this.on)return;const t=this.c.currentTime;this.mus=0;this.music.gain.cancelScheduledValues(t);this.music.gain.setTargetAtTime(.0001,t,.03);this.music.gain.setTargetAtTime(.5*this.vol.music,t+s,.6)}
+  cut(s=1.4){if(!this.on)return;const t=this.c.currentTime;this.music.gain.cancelScheduledValues(t);this.music.gain.setTargetAtTime(.0001,t,.03);this.music.gain.setTargetAtTime(.8*this.vol.music,t+s,.6)}
   duck(k){if(this.on)this.master.gain.setTargetAtTime(this.vol.master*.8*k,this.c.currentTime,.1)}
   listen(cam){if(!this.on)return;const l=this.c.listener,p=cam.position,e=cam.matrixWorld.elements;this.lp=[p.x,p.y,p.z];if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=-e[8];l.forwardY.value=-e[9];l.forwardZ.value=-e[10];l.upX.value=e[4];l.upY.value=e[5];l.upZ.value=e[6]}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6])}}
   // Ortam + müzik güncellemesi
-  update(dt,{snd={},speed=0,rail=0,climb=0,threat=0,play=0,lamp}){if(!this.on||this.c.state!='running')return;const c=this.c,t=c.currentTime;this.threat+=(threat-this.threat)*Math.min(1,dt*2);if((this.ut=(this.ut||0)-dt)<0){this.ut=.1;for(const k in this.lyr)this.lyr[k].gain.setTargetAtTime(k=='rail'?rail*rail*(snd.room?1.1:.85):(snd[k]||0)*(k=='wind'?.75+speed*.022:1)+(k=='wind'?rail*rail*.45:0),t,k=='rail'?.18:.7);this.rev.gain.setTargetAtTime(.06+(snd.room||0)*.85,t,.5);this.pad.gain.setTargetAtTime(play?.30+.12*this.threat+.12*(snd.tone||0):.34,t,1);this.plp.frequency.setTargetAtTime(300+(snd.choir||0)*650+this.threat*950+(play?0:200),t,.8);this.per.gain.setTargetAtTime(play?.12+this.threat*.95:0,t,.4)}
+  update(dt,{snd={},speed=0,rail=0,climb=0,threat=0,play=0,lamp}){if(!this.on||this.c.state!='running')return;const c=this.c,t=c.currentTime;this.threat+=(threat-this.threat)*Math.min(1,dt*2);if((this.ut=(this.ut||0)-dt)<0){this.ut=.1;for(const k in this.lyr)this.lyr[k].gain.setTargetAtTime(k=='rail'?rail*rail*(snd.room?1.1:.85):(snd[k]||0)*(k=='wind'?.75+speed*.022:1)+(k=='wind'?rail*rail*.45:0),t,k=='rail'?.18:.7);this.rev.gain.setTargetAtTime(.06+(snd.room||0)*.85,t,.5);this.pl.tick();this.per.gain.setTargetAtTime(play?.12+this.threat*.95:0,t,.4)}
     // ray ekleri hızla sıklaşır; tırmanışta zincir tıkırtısı
     if(rail>.05&&(this.jt=(this.jt||0)-dt*speed)<0){this.jt=12;this.play('joint',0,.35+rail*.5)}
     if(climb>.22&&rail>0&&(this.ct=(this.ct||0)-dt)<0){this.ct=.105;this.play('chain',0,.55)}
@@ -85,9 +86,8 @@ export class Audio{
     ev('drip','drip',.35,1.5,6);ev('crack','groan',4,11,30);ev('creak','creak',3,8,12);ev('bell','bell',9,18,60);ev('insects','chitter',5,12,24);ev('bubble','drip',.4,1.3,9);ev('spark','zap',3,8,10);ev('whisper','whisper',5,11,5);ev('thunder','groan',6,14,50);
     // nabız
     if(play&&this.threat>.35){this.hb=(this.hb||0)-dt;if(this.hb<0){this.hb=lerp(1,.5,this.threat);this.play('heart',0,.35+this.threat*.5)}}
-    // müzik sıralayıcı
-    const bpm=play?lerp(92,126,this.threat):64,sp=60/bpm/2;if(this.next<t)this.next=t+.05;while(this.next<t+.18){const i=this.bar%16,T=this.next,rt=this.root,sc=this.sc||SCALE[0];
-      if(play){if(i%8==0)O(c,this.per,T,{f:rt*1.05,f2:rt*.42,r:.5,g:.85});if([3,6,11,14].includes(i)&&this.threat>.25)O(c,this.per,T,{f:rt*1.6,f2:rt*.8,r:.18,g:.42});if(i%2==1&&this.threat>.45)N(c,this.per,T,{f:5200,q:1.5,r:.045,g:.17});if(this.threat>.6)O(c,this.per,T,{f:rt*(i%4==0?1:i%4==2?1.06:1),type:'sawtooth',r:sp*.85,g:.16,lp:520})}
-      if((i%4==0&&Math.random()<(play?.42:.62))||(i==10&&Math.random()<.3)){const n=sc[Math.floor(Math.random()*sc.length)],f=rt*4*Math.pow(2,n/12);O(c,this.mel,T,{f,r:2.4,g:.075});O(c,this.mel,T,{f:f*2.005,r:1.2,g:.022});O(c,this.mel,T+.004,{f:f*3.01,r:.4,g:.012})}
+    // tehlike katmanı: çalan parçanın temposuna ve tonuna kilitli vurmalılar
+    const D=this.pl.cur;if(!D||!play)return;const sp=30/D.s.bpm,n8=D.s.e,rt=D.s.root;if(this.pd!==D||this.next<t){this.pd=D;this.bar=Math.ceil((t+.02-D.t0)/sp);this.next=D.t0+this.bar*sp}while(this.next<t+.18){const i=this.bar%(n8*2),T=this.next;
+      if(this.threat>.12){if(i%n8==0)O(c,this.per,T,{f:rt*1.05,f2:rt*.42,r:.5,g:.85});if(i%n8==3||i%n8==n8-2){if(this.threat>.25)O(c,this.per,T,{f:rt*1.6,f2:rt*.8,r:.18,g:.42})}if(i%2==1&&this.threat>.45)N(c,this.per,T,{f:5200,q:1.5,r:.045,g:.17});if(this.threat>.6)O(c,this.per,T,{f:rt*(i%4==2?1.06:1),type:'sawtooth',r:sp*.85,g:.16,lp:520})}
       this.next+=sp;this.bar++}}
 }
