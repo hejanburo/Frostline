@@ -114,5 +114,6 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && back == null) { android.window.OnBackInvokedCallback k = this::goBack; back = k; getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, k); }
     }
     private Object back;
-    @SuppressWarnings("deprecation") @Override public void onBackPressed() { goBack(); }
+    // Android 13+ yukarıdaki geri çağrısını kullanır; bu yalnız eski sürümler için
+    @android.annotation.SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation") @Override public void onBackPressed() { goBack(); }
 }
