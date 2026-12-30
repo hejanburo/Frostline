@@ -1,32 +1,36 @@
-// Oyuncu simülasyonu ve çarpışma (Three.js'ten bağımsız; bot testleri aynı kodu kullanır).
-import {clamp,damp} from '../core/util.js';import {AIR,speedAt} from './director.js';
-export const LW=1.8;
+// Vagondaki yolcunun simülasyonu ve çarpışma (Three.js'ten bağımsız; bot testleri aynı kodu kullanır).
+// Tren hep rayda gider. Oyuncu sola/sağa yatar (3 konum), eğilir ve fener ışığıyla ray üstündeki engeli kırar.
+import {clamp,damp} from '../core/util.js';import {speedAt} from './director.js';
+export const LW=1.5;   // tehlike sütunlarının genişliği
+export const SWAY=1.15;// yatınca başın merkezden uzaklığı
+export const EYE=1.35,DUCK=.68,RANGE=1.7;// göz yüksekliği, eğilme payı, ışık menzili (sn)
 export class Player{
-  constructor(){this.d=0;this.lane=1;this.u=0;this.h=0;this.vh=0;this.st='run';this.slideT=0;this.buf=null;this.bufT=0;this.air=0;this.v=0;this.sp=1;this.stumbleT=0;this.inv=0;this.dead=null;this.pw={};this.hits=0;this.dist=0;this.ph=0;this.surfaceH=0;this.ev=[];this.lean=0}
+  constructor(){this.d=0;this.lane=1;this.u=0;this.h=0;this.st='ride';this.slideT=0;this.duck=0;this.v=0;this.stumbleT=0;this.inv=0;this.dead=null;this.pw={};this.hits=0;this.cool=0;this.ev=[];this.lean=0;this.shot=null}
   has(p){return (this.pw[p]||0)>0}
-  input(a){if(this.dead)return;if(a=='left'||a=='right'){const t=clamp(this.lane+(a=='left'?-1:1),0,2);if(t!=this.lane){this.prev=this.lane;this.lane=t;this.ev.push('lane')}else this.ev.push('edge');return}
-    this.buf=a;this.bufT=.18;this.tryBuf()}
-  tryBuf(){if(!this.buf)return;const g=this.h<=.001&&this.st!='fall';if(this.buf=='jump'&&g){const G=this.G=8*1.62/(AIR*AIR);this.vh=G*AIR/2;this.h=.002;this.st='jump';this.air=0;this.slideT=0;this.buf=null;this.ev.push('jump')}
-    else if(this.buf=='slide'){if(g){this.st='slide';this.slideT=.62;this.buf=null;this.ev.push('slide')}else if(this.st=='jump'){this.vh=Math.min(this.vh,-15);this.dive=1}}}
-  // world: {rows, gaps, vmul}
-  step(dt,W){if(this.dead){this.dt=(this.dt||0)+dt;if(this.dead=='fall'){this.vh-=24*dt;this.h+=this.vh*dt;this.d+=this.v*dt*.55}else{this.v=damp(this.v,0,7,dt);this.d+=this.v*dt;this.h=damp(this.h,0,9,dt)}return}
-    for(const k in this.pw)this.pw[k]=Math.max(0,this.pw[k]-dt);this.inv=Math.max(0,this.inv-dt);this.stumbleT=Math.max(0,this.stumbleT-dt);this.bufT-=dt;if(this.bufT<0)this.buf=null;
-    const tv=speedAt(this.d+(W.diff||0),W.vmul||1)*(this.has('boost')?1.45:1)*(this.stumbleT>0?.72:1)*(W.slow||1);this.v=this.v<tv?Math.min(tv,this.v+(this.v<8?26:9)*dt):damp(this.v,tv,5,dt);
-    const d0=this.d;this.d+=this.v*dt;this.dist=this.d;this.ph+=dt*clamp(1.05+this.v*.052,1.2,2.35);
-    const tu=(this.lane-1)*LW,o=this.u;this.u=this.u+clamp(tu-this.u,-dt*LW/.17,dt*LW/.17)*1;this.lean=damp(this.lean,(this.u-o)/dt*.045,14,dt);
-    if(this.st=='jump'){this.air+=dt;this.vh-=(this.G+(this.dive?30:0))*dt;this.h+=this.vh*dt;if(this.h<=0){this.h=0;this.vh=0;const dv=this.dive;this.dive=0;this.st='run';this.ev.push('land');if(dv||this.buf=='slide'){this.buf='slide';this.bufT=.1}}}
-    if(this.st=='slide'){this.slideT-=dt;if(this.slideT<=0)this.st='run'}this.tryBuf();this.collide(d0,W)}
-  over(l){return Math.abs(this.u-(l-1)*LW)<LW*.5+.12}
+  input(a){if(this.dead)return;if(a=='left'||a=='right'){const t=clamp(this.lane+(a=='left'?-1:1),0,2);if(t!=this.lane){this.lane=t;this.ev.push('lane')}return}
+    if(a=='slide'){this.st='slide';this.slideT=.72;this.ev.push('slide')}else if(a=='fire'&&this.cool<=0){this.cool=.34;this.want=1}}
+  // W: {rows, diff, slow, vk(d)}
+  step(dt,W){if(this.dead){this.dt=(this.dt||0)+dt;this.v=damp(this.v,0,3.2,dt);this.d+=this.v*dt;return}
+    for(const k in this.pw)this.pw[k]=Math.max(0,this.pw[k]-dt);this.inv=Math.max(0,this.inv-dt);this.stumbleT=Math.max(0,this.stumbleT-dt);this.cool=Math.max(0,this.cool-dt);
+    const tv=speedAt(this.d+(W.diff||0),W.vk?W.vk(this.d):1)*(this.has('boost')?1.35:1)*(this.stumbleT>0?.8:1)*(W.slow||1);this.v=damp(this.v,tv,this.v<tv?3:3.6,dt);
+    const d0=this.d;this.d+=this.v*dt;
+    const tu=(this.lane-1)*SWAY,o=this.u;this.u+=clamp(tu-this.u,-dt*SWAY/.16,dt*SWAY/.16);this.lean=damp(this.lean,(this.u-o)/dt*.06,14,dt);
+    if(this.st=='slide'){this.slideT-=dt;if(this.slideT<=0)this.st='ride'}this.duck=damp(this.duck,this.st=='slide'?1:0,this.st=='slide'?22:11,dt);
+    if(this.want){this.want=0;this.fire(W)}this.collide(d0,W)}
+  // Işık: menzildeki en yakın kırılabilir (J) engeli yok eder
+  fire(W){let t=null;for(const r of W.rows){if(r.d<this.d+1||r.d>this.d+this.v*RANGE+6)continue;for(const o of r.obs)if(o.q=='J'&&!o.hit){t={r,o};break}if(t)break}
+    this.shot=t&&t.o;if(t){t.o.hit=t.o.brk=1;for(let l=t.o.l;l<t.o.l+t.o.w;l++)t.r.cells[l]=null}this.ev.push(t?'break':'fire')}
   collide(d0,W){const g=this.has('ghost')||this.has('boost');
-    if(this.h<=0&&!g)for(const q of W.gaps){if(this.d>q.d0+.35&&this.d<q.d1-.35){const l=Math.round(this.u/LW+1);if(q.m>>l&1&&Math.abs(this.u-(l-1)*LW)<LW*.42){if(this.has('shield')){this.pw.shield=0;this.ev.push('shield');this.vh=(this.G||28)*AIR/2;this.G=this.G||28;this.h=.01;this.st='jump';this.inv=1.2;return}this.dead='fall';this.st='fall';this.vh=-1;this.ev.push('fall');return}}}
-    for(const row of W.rows){if(row.d<d0-26||row.d>this.d+26)continue;for(const o of row.obs){if(o.hit||o.t=='gap')continue;const a=o.d-o.len/2,b=o.d+o.len/2;if(this.d<a||d0>b)continue;let on=false;for(let l=o.l;l<o.l+o.w;l++)if(Math.abs(this.u-(l-1)*LW)<LW*.5+.02)on=true;
-        if(!on){if(!o.near&&Math.abs(this.d-o.d)<1.2){o.near=1;const e=Math.min(Math.abs(this.u-(o.l-1)*LW),Math.abs(this.u-(o.l+o.w-2)*LW));if(e<LW*1.25&&o.t!='static')this.ev.push('near')}continue}
-        if(o.q=='J'&&this.h>.62)  {if(!o.ok){o.ok=1;this.ev.push('over')}continue}if(o.q=='S'&&this.st=='slide'&&this.h<.3){if(!o.ok){o.ok=1;this.ev.push('under')}continue}if(o.t=='fork'&&this.h<=0&&!g)continue;
-        if(g||this.inv>0){continue}o.hit=1;this.hitObs(o)}}}
-  hitObs(o){this.hitK=o.k;if(this.has('shield')){this.pw.shield=0;this.inv=1.1;this.ev.push('shield');return}this.hits++;this.stumbleT=.75;this.inv=1.25;this.ev.push('hit')}
+    for(const row of W.rows){if(row.d<d0-6||row.d>this.d+6)continue;for(const o of row.obs){if(o.hit)continue;const a=o.d-o.len/2,b=o.d+o.len/2;if(this.d<a||d0>b)continue;
+        const l0=(o.l-1.5)*LW,l1=l0+o.w*LW;// tehlikenin yanal aralığı
+        const on=o.q!='B'?true:this.u>l0-.22&&this.u<l1+.22;// alçak giriş ve ray üstü engel tüm vagonu ilgilendirir
+        if(!on){if(!o.near&&Math.abs(this.d-o.d)<1.2){o.near=1;if(o.t!='static')this.ev.push('near')}continue}
+        if(o.q=='S'&&this.duck>.55){if(!o.ok){o.ok=1;this.ev.push('under')}continue}
+        if(g||this.inv>0)continue;o.hit=1;this.hitObs(o)}}}
+  hitObs(o){this.hitK=o.k;if(this.has('shield')){this.pw.shield=0;this.inv=1.1;this.ev.push('shield');return}this.hits++;this.stumbleT=.6;this.inv=1.25;this.ev.push('hit')}
 }
 // Basit ileri bakışlı bot: engel tablolarını oyuncunun gördüğü şekilde okur.
-export function autopilot(p,rows,dt){const v=Math.max(p.v,10);const up=rows.filter(r=>r.d+(r.obs[0].len/2)>p.d-.5&&r.d-p.d<v*1.9).slice(0,2);const r=up[0];if(!r)return;const dist=r.d-(r.obs[0].t=='gap'||r.obs[0].t=='fork'?r.obs[0].len/2:.6)-p.d;const cell=l=>r.cells[l];const nx=up[1];
-  if(dist<v*1.25&&dist>-.5){const opts=[0,1,2].filter(l=>!cell(l)||cell(l).q!='B');let best=null,bs=99;for(const l of opts){const steps=Math.abs(l-p.lane);if(steps*.2*v>dist+.5&&steps)continue;let sc=steps*1.2+(cell(l)?.8:0)+(l==r.safe?-.9:0);if(steps==2&&cell(1)&&cell(1).q=='B'&&dist<v*.35)sc+=9;if(nx){const ok=[0,1,2].filter(m=>!nx.cells[m]||nx.cells[m].q!='B');if(!ok.some(m=>Math.abs(m-l)<=1))sc+=5}if(sc<bs){bs=sc;best=l}}
-    if(best!=null&&best!=p.lane&&p.h<1.2){p.input(best<p.lane?'left':'right');return}
-    const c=cell(p.lane);if(c&&p.st!='jump'){if((c.q=='J')&&dist<v*.22)p.input('jump');else if(c.q=='G'&&dist<v*.12)p.input('jump');else if(c.q=='S'&&dist<v*.2&&p.st!='slide')p.input('slide')}else if(c&&c.q=='S'&&p.st=='jump'&&dist<v*.3)p.input('slide')}}
+export function autopilot(p,rows,dt){const v=Math.max(p.v,8),r=rows.find(r=>r.d>p.d-.8);if(!r)return;const dist=r.d-p.d;if(dist>v*1.35)return;
+  if(p.cool<=0&&dist<v*.95&&r.obs.some(o=>o.q=='J'&&!o.hit)){p.input('fire');return}
+  const bad=l=>r.cells[l]?.q=='B';if(bad(p.lane)||(p.lane!=r.safe&&!bad(r.safe)&&dist>v*.5)){const o=[0,1,2].filter(l=>!bad(l)).sort((a,b)=>Math.abs(a-p.lane)-Math.abs(b-p.lane));const t=bad(p.lane)?o[0]:r.safe;if(t!==undefined&&t!=p.lane&&Math.abs(p.u-(p.lane-1)*SWAY)<.05)p.input(t<p.lane?'left':'right')}
+  if(r.obs.some(o=>o.q=='S'&&!o.hit)&&dist<v*.24&&p.st!='slide')p.input('slide')}

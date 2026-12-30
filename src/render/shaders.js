@@ -112,6 +112,7 @@ void main(){
  vec2 uv=q*s;vec3 alb=textureGrad(uAlb,vec3(uv,l),qx*s,qy*s).rgb;vec3 nr=textureGrad(uNrm,vec3(uv,l),qx*s,qy*s).rgb;
  float macro=nz(q*.013+vR).r*.6+nz(q*.061).g*.4;
  alb=mix(vec3(dot(alb,vec3(.3,.6,.1))),alb,LS[l]);alb*=LB[l];float metal=LM[l];float ice=vC.y;vec3 tn=vT.rgb*2.;
+ bool pol=vC.x<-1.5;if(pol){alb=vec3(.40);metal=vC.y;ice=0.;nr=vec3(.5,.5,mix(.38,.17,vC.y));}// pürüzsüz çelik: cov=-2, ice=metallik
  // Buz: kırılmış bakış yönüyle içeride ikinci bir çatlak katmanı (paralaks derinlik)
  if(ice>.01){vec3 rv=-refract(-V,N,.76);vec2 off=ax(rv,a)*.55;vec3 deep=textureGrad(uAlb,vec3((q+off)*s*.63+.37,2),qx*s,qy*s).rgb;
   alb=mix(alb,alb*.45+deep*deep*.85,ice*.75);
@@ -119,7 +120,7 @@ void main(){
   alb=mix(vec3(dot(alb,vec3(.25,.55,.2))),alb,.55)*mix(1.,1.12,smoothstep(.2,.9,N.y));// açık havada buz: soluk ve kar tozlu
  #endif
  }
- alb*=tn*(.62+macro*.76);
+ alb*=tn*(pol?.9+macro*.2:.62+macro*.76);
  float cov=vC.x>0.?smoothstep(0.,.3,N.y-(1.-vC.x)*1.05+(macro-.5)*.7+(nr.b-.5)*.2):0.;
  if(cov>.01){int m=vL.y;float t=LT[m];vec3 ca=textureGrad(uAlb,vec3(q*t,m),qx*t,qy*t).rgb;vec3 cn=textureGrad(uNrm,vec3(q*t,m),qx*t,qy*t).rgb;
   if(m==0)ca*=1.2*mix(vec3(.82,.92,1.08),vec3(1.05),macro);

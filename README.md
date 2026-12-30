@@ -1,6 +1,6 @@
 # FROSTLINE: The Hollow Run
 
-Tarayıcıda çalışan, dikey (9:16) öncelikli 3B sonsuz koşu / korku-macera oyunu. Three.js (WebGL 2) üzerine özel gölgelendiriciler, prosedürel modeller ve sentezlenen sesle yazıldı. Derleme adımı yok.
+Tarayıcıda çalışan, dikey (9:16) öncelikli, birinci şahıs hız treni / korku-macera oyunu. Ön koltuktasın; tek çelik ray 12 biyomun içinden tırmanır, düşer, yatar ve takla atar. Three.js (WebGL 2) üzerine özel gölgelendiriciler, prosedürel modeller ve sentezlenen sesle yazıldı. Derleme adımı yok.
 
 | Aurora | Buz mağarası | Şelale | The Hollow |
 |---|---|---|---|
@@ -26,18 +26,20 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 
 | Eylem | Dokunma | Klavye | Kumanda |
 |---|---|---|---|
-| Şerit değiştir | Yana kaydır | ← → / A D | D-pad / sol çubuk |
-| Zıpla | Yukarı kaydır | ↑ / W / Boşluk | A |
-| Kay | Aşağı kaydır | ↓ / S | B |
-| Fener parlat | Çift dokun ya da düğme | F / E | X |
+| Yana yat (engel yanda) | Yana kaydır | ← → / A D | D-pad / sol çubuk |
+| Eğil (alçak geçit) | Aşağı kaydır | ↓ / S | B |
+| Işıkla kır (nişanlı engel) | Dokun | ↑ / W / Boşluk | A / RT |
+| Feneri parlat (The Hollow'u uzaklaştır) | Düğme | F / E | X |
 | Duraklat | Düğme | Esc / P | Start |
 
 ## İçerik
 
-- 12 biyom (17 sahne), tek kesintisiz parkur. İlk biyom altı sahnelidir: aurora, buz mağarası, şelale, buz denizi (kızak), gayzer, karanlık geçit.
-- 61 engel ve yaratık türü. Altın halka yaklaşan tehlikeyi gösterir.
-- The Hollow: uzaktan izler, yandan koşar, hata yapınca kovalar, ikinci hatada yakalar.
-- Hikâye (12 bölüm ve final), sonsuz koşu, biyom seçimi, 36 görev, 6 güç, yükseltmeler, 5 kıyafet, TR/EN.
+- 12 biyom (17 sahne), kesintisiz tek ray. İlk biyom altı sahnelidir: aurora, buz mağarası, şelale, buz denizi, gayzer, karanlık geçit.
+- Tepe, düşüş, yatık viraj ve namlu taklası; tren tepede yavaşlar, dipte hızlanır.
+- **Seyir** modu: engelsiz, yaratıksız, 12 biyomda sonsuz yolculuk.
+- 56 engel ve yaratık türü. Altın halka tehlikeyi, camgöbeği nişan ışıkla kırılabilen engeli gösterir.
+- The Hollow: uzaktan izler, rayın yanında koşar; ilk çarpmada kovalar, kovalarken ikinci çarpmada yakalar.
+- Hikâye (12 bölüm ve final), sonsuz hat, biyom seçimi, 36 görev, 6 güç, yükseltmeler, TR/EN.
 - Ayarlar > **Serbest keşif** tüm biyomları kilitsiz açar.
 
 ## Yapı
@@ -45,7 +47,7 @@ Sonra `http://localhost:8080` adresini açın. Windows'ta `oyna.bat` ikisini bir
 ```
 src/core    matematik, girdi, kayıt
 src/world   yol omurgası, biyom tablosu, 40 m'lik parça akışı
-src/gen     prosedürel modelleme, SDF yontucu, iskelet, karakterler
+src/gen     prosedürel modelleme, SDF yontucu, iskelet, yaratıklar
 src/render  render hattı, gölgelendiriciler, su / hava / parçacık
 src/game    yönetmen, oyuncu, engeller, yaratıklar, ana döngü, hikâye
 src/audio   ses sentezi ve uyarlanabilir müzik

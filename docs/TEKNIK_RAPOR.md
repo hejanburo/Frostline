@@ -6,7 +6,7 @@ Geliştirme makinesi: Intel Iris Pro 5200, 8 GB RAM; Unity, Unreal, Godot, Blend
 
 ## Referans videodan alınanlar
 
-Çelik raylı üç şerit, perde biçimli yeşil/mor aurora, camgöbeği mağara, gün batımında şelale, buz denizi, gayzer ve karanlık geçitten auroraya dönüş. Video depoya eklenmedi.
+Ön koltuk kamerası, tek çelik ray (iki parlak ray, koyu omurga, A ayaklar), dik tepe ve düşüşler, yatık virajlar, perde biçimli yeşil/mor aurora, camgöbeği mağara, gün batımında şelale, buz denizi, gayzer ve karanlık geçitten auroraya dönüş. Video depoya eklenmedi.
 
 ## Uygulanan teknikler
 
@@ -22,30 +22,36 @@ Geliştirme makinesi: Intel Iris Pro 5200, 8 GB RAM; Unity, Unreal, Godot, Blend
 
 **Uygulanmayanlar:** ışın izleme, yol izleme, DLSS/FSR, Nanite/Lumen, gerçek akışkan ve kumaş benzetimi, hacimsel ışık yürütme, ekran uzayı yansıması, TAA. Kırılma parçaları parçacıktır; rijit cisim fiziği değildir.
 
+## Ray
+
+`src/world/path.js` zemin çizgisini ve tepe profilini ayrı üretir; arazi zemine, ray profile oturur. Viraj yatışı eğrilikten hesaplanır, taklalar yalnız açık alanda ve yeterli yükseklikte eklenir. Tünel ağızlarında ray zemine iner. Hız, yüksekliğe bağlı basit bir enerji yaklaşımıdır; tam fizik benzetimi değildir.
+
 ## Adil parkur
 
-Yönetmen her satırda ulaşılabilir şerit kümesini izler; küme boşalırsa satırı yeniden üretir. Üretim tohumludur (`?seed=4`). Oyun sahnesi ve bot aynı kuralları kullanır.
+Yönetmen her satırda ulaşılabilir konum kümesini izler; küme boşalırsa satırı yeniden üretir. Kör tepe arkasına ve takla içine engel konmaz. Üretim tohumludur (`?seed=4`). Oyun ve bot aynı kuralları kullanır.
 
 ## Test sonuçları
 
 | Test | Sonuç |
 |---|---|
-| `tests/sim.html`: 40 tohum × 6 km | 9.160 satır, ulaşılamayan 0, bot çarpması 0, düşme 0 |
-| Tam hikâye, bot | 10.560 m, 12 bölüm, final açıldı, geçersiz konum 0 |
+| `tests/sim.html`: 40 tohum × 6 km | 3.387 satır; ulaşılamayan 0, kör tepe arkasında 0, takla içinde 0, bot çarpması 0 |
+| Aynı testte ray | En yüksek 27,8 m, en dik 50°, 296 takla, hız 10-33 m/sn, zemine girme 0 |
+| Tam hikâye, bot | 2 tohum, ikisi de 10.560 m ve final; çarpma 0 |
 | Biyom başına bot koşusu | 12/12, çarpma 0 |
-| Kaydırma, klavye, dirilme, kayıt | Çalışıyor |
-| `tests/audio.html` | 56 ses, hata yok; tepe değerleri sınırlayıcı öncesi 0,03-1,56 |
+| Kaydırma, dokunma, klavye, yakalanma, dirilme, Seyir modu | Çalışıyor |
+| `tests/audio.html` | 58 ses, hata yok; tepe değerleri sınırlayıcı öncesi 0,03-1,75 |
+| Bellek | Art arda 8 sürüşte geometri sayısı sabit |
 
 Kare hızı (Iris Pro 5200, 450×800 görünüm, 75 Hz ekran, dinamik çözünürlük açık):
 
 | Profil / biyom | FPS | %95 kare | İç çözünürlük |
 |---|---|---|---|
-| Orta / Aurora | 60 | 27 ms | 281×499 |
-| Orta / Volkan | 59 | 27 ms | 353×627 |
-| Orta / Katedral | 64 | 27 ms | 245×435 |
-| Orta / Gökyüzü | 74 | 14 ms | 360×640 |
-| Orta / Hollow | 75 | 14 ms | 353×627 |
-| Yüksek / Aurora | 50 | 27 ms | 270×480 |
+| Orta / Aurora | 55 | 27 ms | 376×669 |
+| Orta / Volkan | 69 | 27 ms | 410×730 |
+| Orta / Katedral | 60 | 27 ms | 291×517 |
+| Orta / Gökyüzü | 75 | 13 ms | 428×760 |
+| Orta / Hollow | 72 | 14 ms | 428×760 |
+| Yüksek / Aurora | 62 | 27 ms | 306×544 |
 
 Bu kart 2013 modelidir; hız, iç çözünürlük düşürülerek tutuluyor.
 
@@ -53,6 +59,6 @@ Bu kart 2013 modelidir; hız, iç çözünürlük düşürülerek tutuluyor.
 
 - Gerçek telefonda denenmedi; dokunma, tarayıcıda benzetilen olaylarla sınandı.
 - Sesler teknik olarak ölçüldü, kulakla dinlenip dengelenmedi. Seslendirme yok.
-- Karakterler prosedüreldir; elle modellenmiş ya da taranmış varlık kalitesinde değildir, yüz animasyonu yoktur.
-- Tek oynanabilir karakter var (Runa); çeşitlilik kıyafet rengiyle sağlanır.
+- Yaratıklar prosedüreldir; elle modellenmiş ya da taranmış varlık kalitesinde değildir, yüz animasyonu yoktur.
+- Hızlı yatış ve taklalar hareket tutması yapabilir; Ayarlar'daki sarsıntı seçeneği yalnız titreşimi azaltır.
 - Zorluk botla doğrulandı, gerçek oyuncularla dengelenmedi.

@@ -4,7 +4,7 @@ import {COMMON,SKY,UBER_V,UBER_F} from './shaders.js';
 import {noise2,clamp,damp} from '../core/util.js';
 export const QUALITY={
   low:{scale:.64,max:1.6,shadow:1024,npl:2,ao:0,rays:0,blur:4,fxaa:0,msaa:0,view:240,parts:.45,props:.55,env:6},
-  medium:{scale:.8,max:1.35,shadow:1024,npl:3,ao:0,rays:1,blur:5,fxaa:1,msaa:0,view:320,parts:.7,props:.8,env:3},
+  medium:{scale:.95,max:1.35,shadow:1024,npl:3,ao:0,rays:1,blur:5,fxaa:1,msaa:0,view:320,parts:.7,props:.8,env:3},
   high:{scale:1,max:1.25,shadow:2048,npl:4,ao:1,rays:1,blur:8,fxaa:1,msaa:0,view:420,parts:1,props:1,env:2},
   ultra:{scale:1.25,max:1.2,shadow:2048,npl:6,ao:1,rays:1,blur:10,fxaa:1,msaa:4,view:480,parts:1.4,props:1.2,env:1}};
 const V3=(...a)=>new THREE.Vector3(...a),V4=(...a)=>new THREE.Vector4(...a),C=(...a)=>new THREE.Color(...a);

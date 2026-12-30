@@ -29,11 +29,11 @@ vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
   // toplama dahil: got(item) çağrılır
   update(p,items,dt,got){const T=U.uTime.value,n={};let b=0;for(const k in this.m)n[k]=0;const mag=p.has('magnet'),t=[0,0,0];
     for(let i=0;i<items.length;i++){const o=items[i];if(o.gone||o.d<p.d-4){if(o.d<p.d-4||o.gone){items.splice(i--,1)}continue}if(o.d>p.d+150)break;
-      if(mag&&!o.k.startsWith('pw')&&o.d-p.d<15&&o.d>p.d-1){o.pull=Math.min(1,(o.pull||0)+dt*3.2);const e=o.pull*o.pull;o.d+=(p.d+1.2-o.d)*e*.35+p.v*dt*e;o.u+=(p.u-o.u)*e*.3;o.h+=(p.h+1-o.h)*e*.3}
-      const rr=o.k=='shard'?.85:1.0;if(Math.abs(o.d-p.d)<.95+p.v*dt&&Math.abs(o.u-p.u)<rr&&o.h>p.h-.4&&o.h<p.h+(p.st=='slide'?1.35:2.25)&&!p.dead){o.gone=1;got(o,this.w.path.point(o.d,o.u,o.h,t));continue}
-      const m=this.m[o.k];if(!m||n[o.k]>=m.instanceMatrix.count)continue;const bob=Math.sin(T*2.4+o.d*.35)*.07,s=o.k=='shard'?1.12:1.45;m.setMatrixAt(n[o.k]++,this.w.frameM(o.d,o.u,o.h+bob,T*2.2+o.d*.22,s));if(o.k!='shard'&&b<24)this.bub.setMatrixAt(b++,this.w.frameM(o.d,o.u,o.h+bob,T,.66))}
+      if(mag&&!o.k.startsWith('pw')&&o.d-p.d<15&&o.d>p.d-1){o.pull=Math.min(1,(o.pull||0)+dt*3.2);const e=o.pull*o.pull;o.d+=(p.d+1.2-o.d)*e*.35+p.v*dt*e;o.u+=(p.u-o.u)*e*.3;o.h+=(0+1-o.h)*e*.3}
+      const rr=o.k=='shard'?.72:.9;if(Math.abs(o.d-p.d-1.3)<.95+p.v*dt&&Math.abs(o.u-p.u)<rr&&!p.dead){o.gone=1;got(o,this.w.path.point(o.d,o.u,o.h,t));continue}
+      const m=this.m[o.k];if(!m||n[o.k]>=m.instanceMatrix.count)continue;const bob=Math.sin(T*2.4+o.d*.35)*.07,s=o.k=='shard'?.95:1.3;m.setMatrixAt(n[o.k]++,this.w.frameM(o.d,o.u,o.h+bob,T*2.2+o.d*.22,s));if(o.k!='shard'&&b<24)this.bub.setMatrixAt(b++,this.w.frameM(o.d,o.u,o.h+bob,T,.66))}
     for(const k in this.m){const m=this.m[k];m.count=n[k];m.visible=n[k]>0;m.instanceMatrix.needsUpdate=true}this.bub.count=b;this.bub.visible=b>0;this.bub.instanceMatrix.needsUpdate=true;
-    const s=p.has('shield'),u=this.sh.material.uniforms;this.sk=s?Math.min(1,(this.sk||0)+dt*4):Math.max(0,(this.sk||0)-dt*5);this.sh.visible=this.sk>0;if(this.sk>0){u.uK.value=this.sk*.42*(p.pw.shield<2.5&&s?.5+.5*Math.sin(T*16):1);this.sh.matrix.copy(this.w.frameM(p.d,p.u,p.h+(p.st=='slide'?.55:.95),T*.6,(s?1.02:1.02+(1-this.sk)*1.5)));this.sh.matrixWorldNeedsUpdate=true}}
+    const s=p.has('shield'),u=this.sh.material.uniforms;this.sk=s?Math.min(1,(this.sk||0)+dt*4):Math.max(0,(this.sk||0)-dt*5);this.sh.visible=false;if(0){u.uK.value=this.sk*.42*(p.pw.shield<2.5&&s?.5+.5*Math.sin(T*16):1);this.sh.matrix.copy(this.w.frameM(p.d,p.u,0+(p.st=='slide'?.55:.95),T*.6,(s?1.02:1.02+(1-this.sk)*1.5)));this.sh.matrixWorldNeedsUpdate=true}}
   clear(){for(const k in this.m)this.m[k].count=0;this.bub.count=0;this.sh.visible=false}
   dispose(){}
 }
