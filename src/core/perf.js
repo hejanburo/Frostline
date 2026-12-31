@@ -1,7 +1,7 @@
 // Telefonda hız testi: aynı sürüşü parçaları tek tek kapatarak ölçer, kasmanın kaynağı farktan okunur.
 // Sonuç yalnız ekranda gösterilir, hiçbir yere gönderilmez.
 import {S} from './save.js';
-export const VER='4';
+export const VER='5';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),SEC=5000;
 export async function perfTest(App,eng,ui){
   const au=App.audio,g=App.game,tr=S.set.lang=='tr',lv=eng.lv,q=eng.q,sh=q.sh,out=[];if(App.bench||g.mode!='menu')return;

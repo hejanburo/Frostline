@@ -3,13 +3,13 @@ import * as THREE from '../../vendor/three.module.js';
 import {World,LW} from '../world/world.js';import {ZONES,BIOMES} from '../world/zones.js';import {Director} from './director.js';import {Player,autopilot,EYE,DUCK} from './player.js';
 import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,forge,eyeMat} from './creatures.js';import {killer} from './lore.js';import {Kill} from './kill.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
 import {Particles} from '../render/effects.js';import {U} from '../render/engine.js';import {S,save} from '../core/save.js';import {MIS,mval} from './story.js';
-import {clamp,lerp,damp,smooth,rng,noise2} from '../core/util.js';
-// Trenin ön koltuktan görünen kısmı: çelik burun, emniyet barı ve ekibin feneri
+import {clamp,lerp,damp,smooth,rng,noise2,TAU} from '../core/util.js';
+// Vagon: üstü kapalı çelik gövde ve ekibin feneri
+const CFOV=14;// ön koltuktan geniş açı: temel görüş açısına eklenir (derece)
 function trainGeo(){const b=new Builder(),P=(c,m)=>({l:L.METAL,cov:-2,ice:m,c}),hull=P([.16,.19,.25],.25),trim=P([1.5,1.55,1.6],1);
-  b.add(warp(ico(4),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:.5)]),hull,xf(0,.03,-.85));
-  b.add(tube([[-.40,.05,-.30],...Array.from({length:33},(_,i)=>{const a=-Math.PI+i/32*Math.PI;return[Math.cos(a)*.412,.035,-.85+Math.sin(a)*1.10]}),[.40,.05,-.30]],.034,9),trim);
-  // emniyet barı: süperelips yay, köşesiz
-  b.add(tube(Array.from({length:29},(_,i)=>{const a=Math.PI*(1-i/28),c=Math.cos(a),q=Math.pow(Math.sin(a),.45);return[Math.sign(c)*Math.pow(Math.abs(c),.5)*.40,.20+.36*q,-.26-.30*q]}),.024,10),P([.8,.84,.9],.9));
+  b.add(warp(ico(4),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:1.62)]),hull,xf(0,.03,-.85));
+  // gövdeyi çepeçevre dolanan parlak şerit; üstü kapalıdır, içi görünmez
+  b.add(tube(Array.from({length:49},(_,i)=>{const a=i/48*TAU,q=Math.sin(a);return[Math.cos(a)*.415,.035,-.85+q*(q<0?1.10:1.60)]}),.030,8),trim);
   const y=.34,z=-1.55;b.add(cyl(10,1,.055,.02),trim,xf(0,y-.05,z));b.add(cyl(10,2,.038,.095),{l:L.SNOW,c:[1.8,1.25,.5],e:.55},xf(0,y-.03,z));b.add(cyl(10,1,v=>.058*(1-v*.8),.045),trim,xf(0,y+.065,z));b.add(cyl(8,1,.016,.2),trim,xf(0,y-.24,z));return b.build()}
 export class Game{
   constructor(eng,au,ui){this.e=eng;this.a=au;this.ui=ui;this.fx=new Particles(eng.scene,eng.phone?700:2600);this.fx.k=eng.q.parts;this.mode='menu';this.frame=0;this.cam={roll:0,fov:80,sh:0,up:null};
@@ -111,5 +111,5 @@ export class Game{
     const t=[0,1,2].map(i=>lerp(lerp(A[i],B[i],.38),P[i]+F.f[i]*dl-F.u[i]*dl*.13,.42));
     const f=P0.frame(p.d+1.5,{});c.sh=Math.max(0,c.sh-(dt||0)*2.6);c.sh=Math.max(c.sh,this.ob?.shake||0);if(this.ob)this.ob.shake=0;const ss=(c.sh*c.sh*.13+thr*.010+sp*sp*.012)*S.set.shake,N=k=>(noise2(T*17,k)-.5)*2*ss;cam.position.set(P[0]+N(1),P[1]+N(2),P[2]+N(3)*.5);
     const rl=c.roll=damp(c.roll,-p.lean*.10-p.u*.085,9,dt||0),cs=Math.cos(rl),sn=Math.sin(rl);const u=[0,1,2].map(i=>f.u[i]*cs+f.r[i]*-sn);cam.up.set(...u);cam.lookAt(t[0]+N(4)*3,t[1]+N(5)*3,t[2]);
-    const it=this.intro>0?smooth(0,1.7,this.intro):0;const fv=lerp(lerp(80,72,smooth(.56,1,asp)),64,land)+sp*9+(p.has('boost')?8:0)-it*10;c.fov=snap?fv:damp(c.fov,fv,4,dt);cam.fov=c.fov;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+    const it=this.intro>0?smooth(0,1.7,this.intro):0;const fv=CFOV+lerp(lerp(80,72,smooth(.56,1,asp)),64,land)+sp*9+(p.has('boost')?8:0)-it*10;c.fov=snap?fv:damp(c.fov,fv,4,dt);cam.fov=c.fov;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
 }
