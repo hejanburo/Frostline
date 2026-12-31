@@ -16,8 +16,8 @@ const PHONE={
   high:{...PC.medium,cap:.9e6,sh:2,view:260,parts:.6,props:.65},
   ultra:{...PC.medium,cap:1.3e6,view:320,props:.8}};
 // Kare hızı kademeleri. d: çözünürlük, e: gölge/görüş tasarrufu, h: 30 karede sabitle (dalgalanan 40 kare, sabit 30'dan daha takılı görünür)
-const LV=[{d:1,e:0},{d:.86,e:0},{d:.74,e:1},{d:.62,e:1},{d:.86,e:1,h:1},{d:.7,e:2,h:1},{d:.55,e:2,h:1}];
-const lvKey=n=>'frostline.lv.'+n,lvGet=n=>{try{return Math.min(LV.length-1,Math.max(0,+localStorage.getItem(lvKey(n))||0))}catch{return 0}},lvSet=(n,v)=>{try{localStorage.setItem(lvKey(n),v)}catch{}};
+const LV=[{d:1,e:0},{d:.86,e:0},{d:.74,e:1},{d:.62,e:1},{d:.52,e:2},{d:.86,e:1,h:1},{d:.7,e:2,h:1},{d:.55,e:2,h:1}];
+const lvKey=n=>'frostline.lv2.'+n,lvGet=n=>{try{return Math.min(LV.length-1,Math.max(0,+localStorage.getItem(lvKey(n))||0))}catch{return 0}},lvSet=(n,v)=>{try{localStorage.setItem(lvKey(n),v)}catch{}};
 const V3=(...a)=>new THREE.Vector3(...a),V4=(...a)=>new THREE.Vector4(...a),C=(...a)=>new THREE.Color(...a);
 export const U={uTime:{value:0},uSunDir:{value:V3(0,.3,-1).normalize()},uSunCol:{value:C(1,1,1)},uAmbS:{value:C(.3,.4,.5)},uAmbG:{value:C(.1,.1,.12)},
   uFogCol:{value:C(.2,.3,.4)},uFogSun:{value:C(0,0,0)},uFogP:{value:V4(.003,0,.02,0)},uNoise:{value:null},uEnv:{value:null},uEnvI:{value:1},
@@ -154,8 +154,8 @@ export class Engine{
     if(!frame)this.envInit=this.shInit=0;this.fn=(this.fn||0)+1;frame=this.fn;if(frame%(this.q.env*(this.eco?2:1))===0||!this.envInit){U.uEnv.value=this.envDummy;this.pass(this.envMat,this.envRT);this.envInit=1}U.uEnv.value=this.envRT.texture;
     const so=this.eco==2&&this.q.lite;this.sun.shadow.intensity=so?0:1;if(!this.shInit||!so&&frame%(this.q.sh+this.eco)==0){r.shadowMap.needsUpdate=true;this.shInit=1}
     r.setRenderTarget(this.main);r.clear();r.render(this.scene,cam);const m=this.main,rt=m.texture,dt=m.depthTexture,FW=this.FW,FH=this.FH,S=this.uS.value,lt=this.q.lite;if(lt){const g=r.getContext();g.invalidateFramebuffer(g.FRAMEBUFFER,[g.DEPTH_ATTACHMENT])}
-    let src=rt,sw=FW,sh=FH;for(let i=0;i<this.bl.length;i++){const u=this.mDown.uniforms;u.t.value=src;u.px.value.set(1/sw,1/sh);if(i)u.S.value.set(1,1);else u.S.value.copy(S);u.th.value=i?0:1.15;this.pass(this.mDown,this.bl[i]);src=this.bl[i].texture;sw=this.bl[i].width;sh=this.bl[i].height}
-    for(let i=this.bl.length-1;i>0;i--){const u=this.mUp.uniforms;u.t.value=this.bl[i].texture;u.px.value.set(1/this.bl[i].width,1/this.bl[i].height);this.pass(this.mUp,this.bl[i-1])}
+    const nb=lt&&this.eco==2?2:this.bl.length;let src=rt,sw=FW,sh=FH;for(let i=0;i<nb;i++){const u=this.mDown.uniforms;u.t.value=src;u.px.value.set(1/sw,1/sh);if(i)u.S.value.set(1,1);else u.S.value.copy(S);u.th.value=i?0:1.15;this.pass(this.mDown,this.bl[i]);src=this.bl[i].texture;sw=this.bl[i].width;sh=this.bl[i].height}
+    for(let i=nb-1;i>0;i--){const u=this.mUp.uniforms;u.t.value=this.bl[i].texture;u.px.value.set(1/this.bl[i].width,1/this.bl[i].height);this.pass(this.mUp,this.bl[i-1])}
     if(lt){const c=this.compU;c.t.value=rt;c.tB.value=this.bl[0].texture;c.px.value.set(1/FW,1/FH);this.pass(this.mLite,null);return}
     if(this.q.rays){const v=(this._sv||(this._sv=V3())).copy(U.uSunDir.value).multiplyScalar(900).add(cam.position).project(cam),u=this.mRays.uniforms;const ok=v.z<1&&Math.abs(v.x)<1.6&&Math.abs(v.y)<1.6&&this.eco<2,I=ok?.55*(1-U.uFogP.value.w)*Math.min(1,U.uFogSun.value.r):0;u.sun.value.set(v.x*.5+.5,v.y*.5+.5);u.I.value=I;u.t.value=rt;u.tD.value=dt;if(I>.004||this.rayOn){this.pass(this.mRays,this.rRT);this.rayOn=I>.004}}
     if(this.q.ao){const u=this.mAO.uniforms;u.tD.value=dt;u.iP.value.copy(cam.projectionMatrixInverse);u.asp.value.set(cam.projectionMatrix.elements[0]*.5,cam.projectionMatrix.elements[5]*.5);this.pass(this.mAO,this.aoRT)}
@@ -163,11 +163,12 @@ export class Engine{
     this.pass(this.mComp,this.ldr);const u=this.mFX.uniforms;u.t.value=this.ldr.texture;u.px.value.set(1/FW,1/FH);if(this.dyn>.995)this.pass(this.mFX,null);else{this.pass(this.mFX,this.aa);const v=this.mUpS.uniforms;v.t.value=this.aa.texture;v.px.value.set(1/FW,1/FH);this.pass(this.mUpS,null)}}
   setLv(n){const l=LV[n];this.lv=n;this.dyn=l.d;this.eco=l.e;this.half=!!l.h;this.ad=null;if(this.main)this.view()}
   // Ekranın yenileme aralığı (vs) ölçülür, kareler onun tam katına oturtulur: telefonda en çok 60, zorlanınca sabit 30
-  pace(raw){if(raw>3&&raw<60)this.vs=raw<this.vs?Math.max(4,this.vs+(raw-this.vs)*.2):Math.min(16.9,this.vs+(raw-this.vs)*.002);const v=this.vs;return this.gap=v*(this.half?Math.max(1,Math.floor(34.5/v)):this.phone?Math.max(1,Math.floor(17.2/v)):1)}
+  // Aralık, son karelerin alt çeyreğinden bulunur; telefonda bilinen ekran hızlarına oturtulur (tek tük erken gelen kare ölçümü bozmaz)
+  pace(raw){const R=this.rw||(this.rw=[]);if(raw>3&&raw<60)R.push(raw);if(R.length>=45){const v=R.sort((a,b)=>a-b)[11];this.rw=[];this.vs=this.phone?[16.667,11.111,8.333,6.944].reduce((a,b)=>Math.abs(Math.log(b/v))<Math.abs(Math.log(a/v))?b:a):Math.min(16.9,Math.max(4,v))}const v=this.vs;return this.gap=v*(this.half?Math.max(1,Math.floor(34.5/v)):this.phone?Math.max(1,Math.floor(17.2/v)):1)}
   // Kare hızına göre uyum: yaklaşık her saniye bakılır. Yetişmiyorsa bir (çok geride ise iki) kademe iner; uzun süre rahatsa bir kademe çıkmayı dener.
   // Çıkış tutmazsa sonraki deneme katlanarak ertelenir, böylece görüntü ileri geri oynamaz. Bulunan kademe sonraki açılış için saklanır.
-  adapt(ms){const a=this.ad||(this.ad={t:0,n:0,late:0,ok:0,skip:900});if(ms>250){a.t=a.n=a.late=0;return}if(a.skip>0){a.skip-=ms;return}a.t+=ms;a.n++;if(ms>this.gap*1.5)a.late++;if(a.t<1000)return;
-    const avg=a.t/a.n,g=this.gap,slow=avg>g*1.12||a.late>a.n*.12;a.t=a.n=a.late=0;const now=performance.now();
+  adapt(ms){const a=this.ad||(this.ad={t:0,n:0,late:0,ok:0,skip:900});if(ms>250){a.t=a.n=a.late=0;return}if(a.skip>0){a.skip-=ms;return}a.t+=ms;a.n++;const G=this.phone?Math.max(this.gap,16.667):this.gap;if(ms>G*1.5)a.late++;if(a.t<1000)return;
+    const avg=a.t/a.n,g=G,slow=avg>g*1.12||a.late>a.n*.12;a.t=a.n=a.late=0;const now=performance.now();
     if(slow){a.ok=0;if(++a.bad<2&&avg<g*1.3)return;a.bad=0;if(this.lv<LV.length-1){if(this.up&&now-this.up<9000)this.hold=now+(this.bk=Math.min(600000,(this.bk||30000)*2));this.up=0;this.setLv(Math.min(LV.length-1,this.lv+(avg>g*1.7?2:1)));lvSet(this.qName,this.lv)}}
     else{a.bad=0;if(++a.ok>=(this.half?20:10)&&this.lv&&now>(this.hold||0)){this.up=now;this.setLv(this.lv-1);lvSet(this.qName,this.lv)}}}
   // Bağlam kaybından sonra: dokular yeniden yüklenir, ortam ve gölge haritası baştan çizilir

@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
 
     private void handle(String m, String arg, Reply r) throws Exception {
         switch (m) {
+            case "ride": ads.ride("1".equals(arg)); r.done(true, null); break;
             case "ads": r.done(true, ads.state()); break;
             case "rewarded": ads.rewarded(r); break;
             case "interstitial": ads.interstitial(r); break;
