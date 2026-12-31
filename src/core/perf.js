@@ -1,7 +1,7 @@
 // Telefonda hız testi: aynı sürüşü parçaları tek tek kapatarak ölçer, kasmanın kaynağı farktan okunur.
 // Sonuç yalnız ekranda gösterilir, hiçbir yere gönderilmez.
 import {S} from './save.js';import {World} from '../world/world.js';
-export const VER='7';
+export const VER='8';
 // Gerçek sürüş kaydı: kare süreleri 1 ms'lik kutularda sayılır, sürüş bitince özeti telefonda saklanır
 const LK='frostline.son';export function rideLog(eng){const H=new Uint32Array(251);let n=0,t=0,w=[0,''],z={},lo=9,hi=0,hot=0;return{
   add(ms,g){const k=Math.min(250,Math.round(ms));H[k]++;n++;t+=ms;const id=g.zoneId,q=z[id]||(z[id]=[0,0,0]);q[0]+=ms;q[1]++;if(ms>eng.gap*1.5)q[2]++;if(ms>w[0]&&n>30)w=[ms,id];lo=Math.min(lo,eng.lv);hi=Math.max(hi,eng.lv);hot=Math.max(hot,eng.hot||0)},

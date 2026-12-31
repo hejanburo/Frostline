@@ -15,8 +15,10 @@ const G={
  pw_ghost:b=>{b.add(warp(ico(3),(x,y,z)=>[x*.24,y>0?y*.28:y*.3+.05*Math.sin(x*14),z*.2]),E([1.0,.75,1.95],.45));for(const s of[-1,1])b.add(ico(1),{l:L.SKIN,c:[.05,.02,.1]},xf(s*.085,.05,.17,0,0,0,.05))},
  pw_boost:b=>{for(let i=0;i<2;i++)for(const s of[-1,1])b.box(s*.1,.12-i*.22,0,.3,.1,.12,E([2,1.1,.15],.7),0,0,-s*.72)},
  pw_slow:b=>{for(const s of[-1,1]){b.add(cyl(12,1,v=>.19*v+.02,.24),E([.45,1.2,2],.55),xf(0,0,0,s<0?Math.PI:0));b.add(cyl(12,1,.22,.05),gold,xf(0,s*.27-.025,0))}},
+ // fren işareti: halka, ünlem ve iki yanında balata
+ pw_brake:b=>{const c=E([.35,1.9,1.05],.7);b.add(tube(Array.from({length:21},(_,i)=>{const a=i/20*TAU;return[Math.cos(a)*.2,Math.sin(a)*.2,0]}),.036,6),c);for(const s of[-1,1])b.add(tube(Array.from({length:9},(_,i)=>{const a=(i/8-.5)*1.7;return[s*Math.cos(a)*.31,Math.sin(a)*.31,0]}),.04,6),gold);b.box(0,.045,0,.06,.16,.07,c);b.box(0,-.09,0,.06,.05,.07,c)},
  pw_double:b=>{for(const s of[-1,1])b.add(warp(ico(0),(a,c,d)=>[a*.12,c*.27,d*.12]),E([2,1.55,.3],.65),xf(s*.13,0,0,0,0,s*.14),{flat:1})}};
-export const PWC={magnet:[2,.4,.3],shield:[.5,1.6,2],ghost:[1.1,.7,2],boost:[2,1.1,.2],slow:[.5,1.2,2],double:[2,1.6,.3]};
+export const PWC={magnet:[2,.4,.3],shield:[.5,1.6,2],ghost:[1.1,.7,2],boost:[2,1.1,.2],slow:[.5,1.2,2],brake:[.35,1.9,1.05],double:[2,1.6,.3]};
 export class Items{
   constructor(eng,world,fx){Object.assign(this,{w:world,fx});this.g=new THREE.Group();eng.scene.add(this.g);this.m={};const mt=eng.uber({it:1});for(const k in G){const b=new Builder();G[k](b);const n=k.startsWith('shard')?170:8,m=new THREE.InstancedMesh(b.build(),mt,n);m.frustumCulled=false;m.count=0;m.castShadow=!k.startsWith('shard');this.g.add(m);this.m[k]=m}
     // güç küresi: Fresnel baloncuk

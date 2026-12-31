@@ -14,10 +14,12 @@ export const KINDS={
  wraith:{q:'S',t:'cre',w:[1,2],c:1},crawler:{q:'J',t:'cre',w:[1,1],c:1},stalker:{q:'B',t:'cre',w:[1,1],c:1},watcher:{q:'J',t:'cre',w:[3,3],c:1},mimic:{q:'B',t:'cre',w:[1,1],c:1},
  slam:{q:'B',t:'slam',w:[1,2],c:1},hslam:{q:'B',t:'slam',w:[1,1],c:1}};
 export const speedAt=(d,m=1)=>(17+10*(1-Math.exp(-Math.max(0,d)/3000)))*m;
+// Kalkış: her sürüş hızın yarısından azıyla başlar, ilk 1000 metrede (yaklaşık bir dakika) düzgün artarak tam hıza ulaşır
+export const launch=d=>Math.sqrt(.18+.82*clamp(d/1000));
 export class Director{
   // o: {start, diff, path} path verilirse hız profili, takla ve kör tepeler hesaba katılır
-  constructor(seed,spanAt,o={}){this.r=rng(seed*131+7);this.spanAt=spanAt;this.o=o;this.d=o.start??110;this.reach=[1];this.rows=[];this.items=[];this.last=[];this.pwD=230;this.relicD=380;this.nid=1;this.lane=1;this.stats={rows:0,retry:0}}
-  vel(d){return speedAt(d+(this.o.diff||0),this.o.path?this.o.path.vk(d):1)}
+  constructor(seed,spanAt,o={}){this.r=rng(seed*131+7);this.spanAt=spanAt;this.o=o;this.d=o.start??110;this.reach=[1];this.rows=[];this.items=[];this.last=[];this.pwD=230;this.relicD=380;this.brD=0;this.nid=1;this.lane=1;this.stats={rows:0,retry:0}}
+  vel(d){return launch(d)*speedAt(d+(this.o.diff||0),this.o.path?this.o.path.vk(d):1)}
   diff(d){return clamp((d+(this.o.diff||0))/3800,0,1)}
   ensure(to){while(this.d<to)this.row()}
   row(){const r=this.r,s=this.spanAt(this.d),z=s.z,P=this.o.path,clear=(d,v)=>P.sees(d,v*1.35)&&P.sees(d,v*1.2)&&P.sees(d,v);let d=this.d,v=this.vel(d);
@@ -43,7 +45,9 @@ export class Director{
     return{d,obs,cells,safe,boss:!!boss}}
   // Işık yolu: kırıklar güvenli konumu öğretir
   path(d,v,gap,from,to,row){const r=this.r;if(r.chance(.75)){const a=d-Math.min(gap*.62,v*1.1);if(a>40)for(let i=0;i<5;i++)this.item('shard',a+i*2.6,lerp(from,to,Math.min(1,i/3)),0);if(!row.cells[to])for(let i=0;i<3;i++)this.item('shard',row.d-2+i*2.6,to,0)}
-    if(d>this.pwD){this.pwD=d+r.range(260,420);this.item('pw_'+r.pick(['magnet','shield','ghost','boost','slow','double']),d+gap*.5,r.chance(.5)?to:r.int(0,2),.2)}
+    // Fren: yalnız tren iyice hızlanınca, hep güvenli konumda çıkar
+    if(d>this.brD&&launch(d)*speedAt(d+(this.o.diff||0))>20.5){this.brD=d+r.range(620,900);this.item('pw_brake',d+gap*.5,to,.2)}
+    else if(d>this.pwD){this.pwD=d+r.range(260,420);this.item('pw_'+r.pick(['magnet','shield','ghost','boost','slow','double']),d+gap*.5,r.chance(.5)?to:r.int(0,2),.2)}
     if(d>this.relicD){this.relicD=d+r.range(420,760);this.item(r.pick(['relic','key','artifact','crystal']),d+gap*.6,clamp(to+r.sign(),0,2),.25)}}
   shards(a,b,l0,l1){for(let x=a;x<b;x+=2.6)this.item('shard',x,lerp(l0,l1,(x-a)/(b-a)),0)}
   item(k,d,l,h){this.items.push({id:this.nid++,k,d,u:(l-1)*1.15,h:.72+h})}

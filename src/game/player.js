@@ -1,18 +1,20 @@
 // Vagondaki yolcunun simülasyonu ve çarpışma (Three.js'ten bağımsız; bot testleri aynı kodu kullanır).
 // Tren hep rayda gider. Oyuncu sola/sağa yatar (3 konum), eğilir ve fener ışığıyla ray üstündeki engeli kırar.
-import {clamp,damp} from '../core/util.js';import {speedAt} from './director.js';
+import {clamp,damp} from '../core/util.js';import {speedAt,launch} from './director.js';
 export const LW=1.5;   // tehlike sütunlarının genişliği
 export const SWAY=1.15;// yatınca başın merkezden uzaklığı
 export const EYE=1.35,DUCK=.68,RANGE=1.7;// göz yüksekliği, eğilme payı, ışık menzili (sn)
 export class Player{
-  constructor(){this.d=0;this.lane=1;this.u=0;this.h=0;this.st='ride';this.slideT=0;this.duck=0;this.v=0;this.stumbleT=0;this.inv=0;this.dead=null;this.pw={};this.hits=0;this.cool=0;this.ev=[];this.lean=0;this.shot=null}
+  constructor(){this.d=0;this.lane=1;this.u=0;this.h=0;this.st='ride';this.slideT=0;this.duck=0;this.v=0;this.stumbleT=0;this.inv=0;this.dead=null;this.pw={};this.hits=0;this.cool=0;this.ev=[];this.lean=0;this.shot=null;this.easeT=0}
   has(p){return (this.pw[p]||0)>0}
   input(a){if(this.dead)return;if(a=='left'||a=='right'){const t=clamp(this.lane+(a=='left'?-1:1),0,2);if(t!=this.lane){this.lane=t;this.ev.push('lane')}return}
     if(a=='slide'){this.st='slide';this.slideT=.72;this.ev.push('slide')}else if(a=='fire'&&this.cool<=0){this.cool=.34;this.want=1}}
+  // Fren: hızı %38 keser, son 2,5 saniyede yumuşakça geri verir. Dirilince de hız yavaş yavaş döner
+  get hold(){return(1-.38*clamp((this.pw.brake||0)/2.5))*(1-.5*this.easeT/6)}
   // W: {rows, diff, slow, vk(d)}
   step(dt,W){if(this.dead){this.dt=(this.dt||0)+dt;this.v=damp(this.v,0,3.2,dt);this.d+=this.v*dt;return}
     for(const k in this.pw)this.pw[k]=Math.max(0,this.pw[k]-dt);this.inv=Math.max(0,this.inv-dt);this.stumbleT=Math.max(0,this.stumbleT-dt);this.cool=Math.max(0,this.cool-dt);
-    const tv=speedAt(this.d+(W.diff||0),W.vk?W.vk(this.d):1)*(this.has('boost')?1.35:1)*(this.stumbleT>0?.8:1)*(W.slow||1);this.v=damp(this.v,tv,this.v<tv?3:3.6,dt);
+    this.easeT=Math.max(0,this.easeT-dt);const tv=launch(this.d)*this.hold*speedAt(this.d+(W.diff||0),W.vk?W.vk(this.d):1)*(this.has('boost')?1.35:1)*(this.stumbleT>0?.8:1)*(W.slow||1);this.v=damp(this.v,tv,this.v<tv?3:this.has('brake')?1.8:3.6,dt);
     const d0=this.d;this.d+=this.v*dt;
     const tu=(this.lane-1)*SWAY,o=this.u;this.u+=clamp(tu-this.u,-dt*SWAY/.16,dt*SWAY/.16);this.lean=damp(this.lean,(this.u-o)/dt*.06,14,dt);
     if(this.st=='slide'){this.slideT-=dt;if(this.slideT<=0)this.st='ride'}this.duck=damp(this.duck,this.st=='slide'?1:0,this.st=='slide'?22:11,dt);
