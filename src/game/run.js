@@ -1,6 +1,6 @@
 // Sürüş: tüm sistemleri birbirine bağlayan oyun döngüsü (yönetmen, oyuncu, dünya, yaratıklar, kamera, ses).
 import * as THREE from '../../vendor/three.module.js';
-import {World,LW} from '../world/world.js';import {ZONES,BIOMES} from '../world/zones.js';import {Director} from './director.js';import {Player,autopilot,EYE,DUCK} from './player.js';
+import {World,LW} from '../world/world.js';import {ZONES,BIOMES} from '../world/zones.js';import {Director,RUSH} from './director.js';import {Player,autopilot,EYE,DUCK} from './player.js';
 import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {CreaturePool,Hollow,forge,eyeMat} from './creatures.js';import {killer} from './lore.js';import {Kill} from './kill.js';import {Items,PWC} from './items.js';import {Builder,L,xf,tube,cyl,ico,cube,warp} from '../gen/geo.js';
 import {Particles} from '../render/effects.js';import {U} from '../render/engine.js';import {S,save} from '../core/save.js';import {MIS,mval} from './story.js';
 import {clamp,lerp,damp,smooth,rng,noise2,TAU} from '../core/util.js';
@@ -26,7 +26,7 @@ export class Game{
     this.w=new World(this.e,seed,this.sequence(mode=='menu'?'biome':mode,biome,seed));this.w.onThunder=()=>this.a.play('thunder',0,.6);
     this.dir=new Director(seed,d=>this.w.span(d),{start:mode=='menu'||mode=='ride'?1e9:120,diff,path:this.w.path});this.diff=diff;
     this.p=new Player();this.p.d=mode=='menu'?90:12;this.p.v=mode=='menu'?9:6;this.cre=new CreaturePool(this.e,this.w,this.fx,this.a);this.ob=new Obstacles(this.e,this.w,this.fx,this.a,this.cre);this.cre.ob=this.ob;this.it=new Items(this.e,this.w,this.fx);this.hol=new Hollow(this.e,this.w,this.fx,this.a);
-    this.st={score:0,shards:0,combo:0,mult:1,near:0,over:0,under:0,boss:0,escape:0,relic:0,clean:0,cleanBest:0,crystal:0,key:0,artifact:0,time:0,maxB:biome,done:[]};this.newM();this.energy=1;this.over=false;this.pause=false;this.intro=mode=='menu'?0:1.7;this.biome=-1;this.zoneId='';this.ts=1;this.deadT=0;this.fade=1;this.cam.up=null;this.revived=0;this.amb=0;this.shotT=0;
+    this.st={score:0,shards:0,combo:0,mult:1,near:0,over:0,under:0,boss:0,escape:0,relic:0,clean:0,cleanBest:0,crystal:0,key:0,artifact:0,time:0,maxB:biome,done:[]};this.newM();this.rq=0;this.energy=1;this.over=false;this.pause=false;this.intro=mode=='menu'?0:1.7;this.biome=-1;this.zoneId='';this.ts=1;this.deadT=0;this.fade=1;this.cam.up=null;this.revived=0;this.amb=0;this.shotT=0;
     this.dir.ensure(mode=='menu'||mode=='ride'?0:this.p.d+this.e.q.view+130);this.place(0);this.camera(0,true);this.w.update(this.p.d,0,true);this.enter(true);for(const k in this.e.P.heat?{}:{});this.e.P.danger.value=0;this.e.P.frost.value=0;this.e.P.drops.value=0}
   // Mağazadan alınan başlangıç eşyaları
   useGoods(){const I=S.inv;if(this.mode=='menu'||this.mode=='ride')return;if(I.shield>0){I.shield--;this.p.pw.shield=30;save()}if(I.lamp>0){I.lamp--;this.energy=3;save()}}
@@ -80,7 +80,7 @@ export class Game{
     this.hitT=Math.max(0,(this.hitT||0)-rdt);const slow=p.has('slow');const tsT=this.hitT>0?.28:this.kill&&this.kill.t>.8?.5:1;this.ts=damp(this.ts,tsT,this.hitT>0?40:7,rdt);const dt=rdt*this.ts;U.uTime.value+=dt*(slow?.6:1);
     if(this.mode!='menu'){this.intro=Math.max(0,this.intro-rdt);this.dir.ensure(p.d+e.q.view+130);if(this.auto)autopilot(p,this.dir.rows,dt);const z=this.w.span(p.d).z;let n=dt>0?Math.ceil(dt/.0167):0,q=dt/n;for(let i=0;i<n;i++)p.step(q,{rows:this.dir.rows,diff:this.diff,vk:this.vkf||(this.vkf=d=>this.w.path.vk(d)),slow:slow?.6:1});
       this.events();while(this.dir.rows.length&&this.dir.rows[0].d<p.d-30)this.dir.rows.shift();const s=this.st;s.time+=dt;if(!p.dead){const dd=p.v*dt;s.score+=dd*s.mult*(p.has('double')?2:1);s.clean+=dd;s.cleanBest=Math.max(s.cleanBest,s.clean);this.m.dist=p.d-(this.b1||0);this.m.clean=Math.min(s.clean,this.m.dist)}
-      const nb=this.dir.rows.some(r=>r.boss&&r.d>p.d-4&&r.d<p.d+70);if(nb&&!this.inBoss){this.ui.pop('boss');this.a.play('roar',0,.5)}if(!nb&&this.inBoss&&!p.dead){this.m.boss++;s.boss++;this.bonus(400);this.ui.pop('bossOk')}this.inBoss=nb;this.enter();this.missions(dt)}
+      const nb=this.dir.rows.some(r=>r.boss&&r.d>p.d-4&&r.d<p.d+70);if(nb&&!this.inBoss){this.ui.pop('boss');this.a.play('roar',0,.5)}if(!nb&&this.inBoss&&!p.dead){this.m.boss++;s.boss++;this.bonus(400);this.ui.pop('bossOk')}this.inBoss=nb;const rq=Math.floor(p.d/RUSH.every);if(rq>(this.rq||0)&&!p.dead){this.ui.pop('rush');this.a.play('unlock')}this.rq=rq;this.enter();this.missions(dt)}
     else{const f=this.w.path.vk(p.d);p.v=damp(p.v,11.5*f,1.6,dt);p.d+=p.v*dt;this.enter()}
     this.w.dyn=[];this.place(dt);this.ob.update(p,this.dir.rows,dt);this.it.update(p,this.dir.items,dt,(o,P)=>this.got(o,P));
     if(this.kill){if(!this.over&&rdt>0)this.kill.step(rdt)}else if(this.mode!='menu'&&this.mode!='ride')this.hol.update(p,dt,k=>{if(k=='escape'){this.m.escape++;this.st.escape++;this.ui.pop('escape');this.bonus(200)}else if(k=='seen'&&!this.seen){this.seen=1;this.ui.pop('seen')}});else this.hol.g.visible=false;

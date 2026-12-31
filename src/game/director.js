@@ -16,13 +16,15 @@ export const KINDS={
 export const speedAt=(d,m=1)=>(17+10*(1-Math.exp(-Math.max(0,d)/3000)))*m;
 // Kalkış: her sürüş hızın yarısından azıyla başlar, ilk 1000 metrede (yaklaşık bir dakika) düzgün artarak tam hıza ulaşır
 export const launch=d=>Math.sqrt(.18+.82*clamp(d/1000));
+// Kor Şöleni: her 1500 metrede bir, 250 metre boyunca engel yok, yalnız toplanacak kırıklar var
+export const RUSH={every:1500,len:250};
 export class Director{
   // o: {start, diff, path} path verilirse hız profili, takla ve kör tepeler hesaba katılır
-  constructor(seed,spanAt,o={}){this.r=rng(seed*131+7);this.spanAt=spanAt;this.o=o;this.d=o.start??110;this.reach=[1];this.rows=[];this.items=[];this.last=[];this.pwD=230;this.relicD=380;this.brD=0;this.nid=1;this.lane=1;this.stats={rows:0,retry:0}}
+  constructor(seed,spanAt,o={}){this.r=rng(seed*131+7);this.spanAt=spanAt;this.o=o;this.d=o.start??110;this.reach=[1];this.rows=[];this.items=[];this.last=[];this.pwD=230;this.relicD=380;this.brD=0;this.rushD=RUSH.every;this.nid=1;this.lane=1;this.stats={rows:0,retry:0}}
   vel(d){return launch(d)*speedAt(d+(this.o.diff||0),this.o.path?this.o.path.vk(d):1)}
   diff(d){return clamp((d+(this.o.diff||0))/3800,0,1)}
   ensure(to){while(this.d<to)this.row()}
-  row(){const r=this.r,s=this.spanAt(this.d),z=s.z,P=this.o.path,clear=(d,v)=>P.sees(d,v*1.35)&&P.sees(d,v*1.2)&&P.sees(d,v);let d=this.d,v=this.vel(d);
+  row(){const r=this.r,s=this.spanAt(this.d),z=s.z,P=this.o.path,clear=(d,v)=>P.sees(d,v*1.35)&&P.sees(d,v*1.2)&&P.sees(d,v);let d=this.d,v=this.vel(d);if(d>this.rushD-v*.6)return this.rush(v);
     // engeli görüş hattına ve takla dışına kaydır
     if(P)for(let i=0;i<14&&(P.rolling(d-v*1.1,d+6)||!clear(d,v));i++){d+=6;v=this.vel(d)}
     if(P&&d<s.d1&&(P.rolling(d-v*1.1,d+6)||!clear(d,v))){this.d=d+6;return}
@@ -32,6 +34,8 @@ export class Director{
     let gap=v*lerp(2.0,1.25,df)*r.range(1,1.4);if(k<.18)gap*=1.18;
     if(row){row.id=this.nid++;row.v=v;this.rows.push(row);this.stats.rows++;for(const o of row.obs)o.row=row.id;this.path(d,v,gap,this.lane,row.safe,row);this.lane=row.safe}
     this.d=d+gap}
+  rush(v){const r=this.r,a=this.rushD,b=a+RUSH.len;let l=this.lane,x=a;while(x<b){const o=[0,1,2].filter(q=>q!=l&&Math.abs(q-l)<2),t=r.pick(o),n=r.int(5,9);for(let i=0;i<n&&x<b;i++,x+=2.6)this.item('shard',x,lerp(l,t,Math.min(1,i/3)),0);l=t}
+    this.lane=l;this.reach=[0,1,2];this.rushD+=RUSH.every;this.d=Math.max(this.d,b+v*1.3)}
   isBoss(s,k){return (s.z.id=='pass'||(s.z.biome&&k>.76))&&k<.97&&!this.o.noBoss}
   make(d,v,df,z,s,k,boss){const r=this.r,cells=[null,null,null],obs=[];let first;
     if(boss&&r.chance(.62))first=z.id=='hollow'&&r.chance(.4)?'hslam':'slam';else if(z.cre.length&&r.chance(.26+.12*df))first=r.pick(z.cre);else{first=r.pick(z.obs);if(this.last.includes(first))first=r.pick(z.obs)}
