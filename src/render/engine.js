@@ -11,9 +11,9 @@ const PC={
   ultra:{cap:2.6e6,tex:512,shadow:2048,sh:1,npl:6,ao:1,rays:1,blur:10,msaa:4,view:480,hi:2,parts:1.4,props:1.2,env:1}};
 // Telefonda her kademe hafif yoldan çizilir; kademeler keskinlik, görüş ve ayrıntıda ayrılır
 const PHONE={
-  low:{...PC.low,cap:.42e6,shadow:512,sh:3,view:180,parts:.3,props:.45},
-  medium:{...PC.low,lite:2,cap:.6e6,tex:512,view:220,hi:1,props:.55},
-  high:{...PC.medium,cap:.9e6,sh:2,view:260,parts:.6,props:.65},
+  low:{...PC.low,cap:.42e6,shadow:512,sh:3,view:210,parts:.3,props:.45},
+  medium:{...PC.low,lite:2,cap:.6e6,tex:512,view:250,hi:1,props:.55},
+  high:{...PC.medium,cap:.9e6,sh:2,view:290,parts:.6,props:.65},
   ultra:{...PC.medium,cap:1.3e6,view:320,props:.8}};
 // Kare hızı kademeleri. d: çözünürlük, e: gölge/görüş tasarrufu, h: 30 karede sabitle (dalgalanan 40 kare, sabit 30'dan daha takılı görünür)
 const LV=[{d:1,e:0},{d:.86,e:0},{d:.74,e:1},{d:.62,e:1},{d:.52,e:2},{d:.86,e:1,h:1},{d:.7,e:2,h:1},{d:.55,e:2,h:1}];

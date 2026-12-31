@@ -5,12 +5,12 @@ import {Obstacles,warmObs,markMat,aimMat} from './obstacles.js';import {Creature
 import {Particles} from '../render/effects.js';import {U} from '../render/engine.js';import {S,save} from '../core/save.js';import {MIS,mval} from './story.js';
 import {clamp,lerp,damp,smooth,rng,noise2,TAU} from '../core/util.js';
 // Vagon: üstü kapalı çelik gövde ve ekibin feneri
-const CFOV=14;// ön koltuktan geniş açı: temel görüş açısına eklenir (derece)
+const CFOV=20;// ön koltuktan geniş açı: temel görüş açısına eklenir (derece)
 function trainGeo(){const b=new Builder(),P=(c,m)=>({l:L.METAL,cov:-2,ice:m,c}),hull=P([.16,.19,.25],.25),trim=P([1.5,1.55,1.6],1);
   b.add(warp(ico(4),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:1.62)]),hull,xf(0,.03,-.85));
   // gövdeyi çepeçevre dolanan parlak şerit; üstü kapalıdır, içi görünmez
   b.add(tube(Array.from({length:49},(_,i)=>{const a=i/48*TAU,q=Math.sin(a);return[Math.cos(a)*.415,.035,-.85+q*(q<0?1.10:1.60)]}),.030,8),trim);
-  const y=.34,z=-1.55;b.add(cyl(10,1,.055,.02),trim,xf(0,y-.05,z));b.add(cyl(10,2,.038,.095),{l:L.SNOW,c:[1.8,1.25,.5],e:.55},xf(0,y-.03,z));b.add(cyl(10,1,v=>.058*(1-v*.8),.045),trim,xf(0,y+.065,z));b.add(cyl(8,1,.016,.2),trim,xf(0,y-.24,z));return b.build()}
+  const y=.34,z=-1.55;b.add(cyl(10,1,.055,.02),trim,xf(0,y-.05,z));b.add(cyl(10,2,.038,.095),{l:L.SNOW,c:[1.8,1.25,.5],e:.55},xf(0,y-.03,z));b.add(cyl(10,1,v=>.058*(1-v*.8),.045),trim,xf(0,y+.065,z));b.add(cyl(8,1,.016,.2),trim,xf(0,y-.24,z));return b.build().scale(.78,.82,.92)}// ince gövde: geniş açıda manzarayı kapatmaz
 export class Game{
   constructor(eng,au,ui){this.e=eng;this.a=au;this.ui=ui;this.fx=new Particles(eng.scene,eng.phone?700:2600);this.fx.k=eng.q.parts;this.mode='menu';this.frame=0;this.cam={roll:0,fov:80,sh:0,up:null};
     this.mTrain=eng.uber({});this.train=new THREE.Mesh(trainGeo(),this.mTrain);this.train.matrixAutoUpdate=false;this.train.frustumCulled=false;this.train.receiveShadow=true;eng.scene.add(this.train);
@@ -82,7 +82,7 @@ export class Game{
     else{const f=this.w.path.vk(p.d);p.v=damp(p.v,11.5*f,1.6,dt);p.d+=p.v*dt;this.enter()}
     this.w.dyn=[];this.place(dt);this.ob.update(p,this.dir.rows,dt);this.it.update(p,this.dir.items,dt,(o,P)=>this.got(o,P));
     if(this.kill){if(!this.over&&rdt>0)this.kill.step(rdt)}else if(this.mode!='menu'&&this.mode!='ride')this.hol.update(p,dt,k=>{if(k=='escape'){this.m.escape++;this.st.escape++;this.ui.pop('escape');this.bonus(200)}else if(k=='seen'&&!this.seen){this.seen=1;this.ui.pop('seen')}});else this.hol.g.visible=false;
-    this.ambient(dt);this.camera(rdt);const dark=smooth(.5,.12,this.w.env?.amS[1]||0);this.w.pv=(this.w.pv||new THREE.Vector3()).set(0,0,-p.v);this.w.fogMul=1;
+    this.ambient(dt);this.camera(rdt);const dark=smooth(.5,.12,this.w.env?.amS[1]||0);this.w.pv=(this.w.pv||new THREE.Vector3()).set(0,0,-p.v);this.w.fogMul=.85;
     this.flareT=Math.max(0,(this.flareT||0)-rdt*.8);const lp=this.w.path.point(p.d+5.5,p.u*.4,2.0,[0,0,0]),lk=.8+1.5*Math.max(this.w.env?.encl||0,dark)+this.flareT*14+this.shotT*3;this.w.torch={x:lp[0],y:lp[1],z:lp[2],r:15+this.flareT*34+this.shotT*10,c:[2.3*lk,1.55*lk,.85*lk]};this.kill?.light(this.w.torch);this.shotT=Math.max(0,this.shotT-rdt*5);this.beam.visible=this.shotT>0;this.beam.material.uniforms.uA.value=this.shotT;
     if((this.frame&63)==0&&this.mode!='menu')this.foresee();if(!this.wq?.length){const a=this.w.span(p.d).i,q=this.w.spans[a+1];if(q)this.warmZone(q.z.id)}else if(this.frame%3==0)this.warmStep(1);
     this.w.update(p.d,dt,false);this.fx.flush();const sp=this.w.path.point(p.d+11,0,0,[0,0,0]);e.aimSun(...sp);

@@ -17,7 +17,7 @@ export const ZONES={
   terrain:(u,x,d,y,k)=>{const a=Math.abs(u),e=smooth(.72,1,k);return y-7+ridge2(x*.011,d*.011,5,3)*66*smooth(9,85,a)+n(x,d,.09,3)*9*smooth(3,14,a)-smooth(12,0,a)*3+e*(26*smooth(7,15,a)+n(x,d,.2,3)*8)},
   tmat:{l:L.ICE,t:L.SNOW,cov:.78,c:[.8,1.0,1.12],ice:.4},scatter:[{p:'iceCliff',n:2.4,r:[22,70],y:'g',s:[8,19],off:-4,v:3},{p:'rock',n:5,r:[7,30],y:'g',s:[.8,2.8]},{p:'crystal',n:1.2,r:[6,12],y:'g',s:[.8,1.6],lamp:[c(0x3fe0ff,2.5),11]},{p:'pine',n:3,r:[16,50],y:'g',s:[.7,1.2],v:2}],
   obs:['iceBlock','steelBar','iceSpikes','snowGate','swingIce'],cre:['wraith','stalker'],snd:{wind:.55,tone:0,room:0,drip:0,crack:.4}},
- cave:{biome:0,len:320,path:{curve:.55,seg:42,stiff:.1,y:2,dy:7,amp:15,slope:0.72},surf:'ice',shell:'ice',R:7.4,
+ cave:{biome:0,len:320,path:{curve:.55,seg:42,stiff:.1,y:2,dy:7,amp:15,slope:0.72},surf:'ice',shell:'ice',R:9.6,sx:1.3,
   env:E({top:c(0x05202e),mid:c(0x0a3a50),hor:c(0x0e5a78),sun:[.1,.8,-.5],sunC:c(0x7fd8ee,.75),amS:c(0x4fb4cc,.52),amG:c(0x1f6a86,.50),fog:c(0x0c4058,.9),fd:.0135,fk:0,encl:1,exp:1.32,bloom:.55,envI:.6,wet:.25,wx:.22,wxC:[.7,.9,1],wxV:[0,-3.4,0],wxS:.02,ring:0,sat:1.0,wind:.3}),
   tmat:{l:L.ICE,t:L.SNOW,cov:.0,c:[.58,.92,1.0],ice:.8},scatter:[{p:'icicles',n:7,r:[1,6],y:'c',s:[.7,1.7],v:3},{p:'icePillar',n:1.5,r:[4.6,6],y:'f',s:[1.1,1.7],sy:8},{p:'iceChunk',n:7,r:[3.6,5.8],y:'f',s:[.25,.8]},{p:'crystal',n:2.2,r:[4.2,5.6],y:'f',s:[.6,1.2],lamp:[c(0x35d6ff,3.4),12]}],
   obs:['dropIcicle','iceBlock','iceSpikes','lowIce','collapse'],cre:['crawler','watcher'],snd:{wind:.12,tone:1,room:1,drip:1,crack:.8}},
@@ -54,14 +54,14 @@ export const ZONES={
   tmat:{l:L.BASALT,t:L.BASALT,cov:-1,c:[.95,.88,.86]},scatter:[{p:'basalt',n:5,r:[6,26],y:'g',s:[1,2.6],v:3},{p:'lavaRock',n:6,r:[5.5,28],y:'g',s:[.8,3],v:3,lamp:[c(0xff5a18,7),12]},{p:'volcano',n:.35,r:[120,150],y:'w',s:[50,85],v:1},{p:'deadTree',n:2,r:[8,30],y:'g',s:[.7,1.1]}],
   obs:['lavaJet','rollRock','basaltRise','lavaBomb','pillarLow','spikeRise'],cre:['crawler','wraith','stalker'],snd:{wind:.25,lava:1,room:.1}},
  // ===== BİYOM 4 =====
- lab:{biome:3,len:720,path:{curve:.22,seg:60,stiff:.07,y:-4,dy:3,amp:1.4,slope:0.6},surf:'tile',shell:'lab',R:5.4,
+ lab:{biome:3,len:720,path:{curve:.22,seg:60,stiff:.07,y:-4,dy:3,amp:1.4,slope:0.6},surf:'tile',shell:'lab',R:5.4,sx:1.35,
   env:E({lift:4,lam:1.0,top:c(0x0a1214),mid:c(0x101c20),hor:c(0x16282c),sun:[.1,.9,-.3],sunC:c(0xb8e8e8,.45),amS:c(0x7fb0b4,.30),amG:c(0x33403f,.32),fog:c(0x0b1a1c,.7),fd:.0125,fk:0,encl:1,exp:1.3,bloom:.6,envI:.5,wet:.5,wx:.3,wxC:[.8,.9,.9],wxV:[.1,-.12,0],wxS:.018,ring:0,sat:.88}),
   tmat:{l:L.CONC,t:L.CONC,cov:0,c:[1.0,1.08,1.08]},scatter:[{p:'ceilLamp',n:3.2,r:[0,1.6],y:'c',s:[1,1.1],lamp:[c(0xc6f4ff,7),15],flick:1,even:1,rot0:1},{p:'rack',n:3,r:[4.3,4.7],y:'f',s:[1,1.15],wall:1},{p:'tank',n:2.6,r:[4.1,4.5],y:'f',s:[.95,1.1],lamp:[c(0x25e8c8,5),9]},{p:'desk',n:2.5,r:[4.1,4.6],y:'f',s:[.9,1.1],wall:1},{p:'pipes',n:4,r:[3.2,4.2],y:'c',off:-.3,s:[1,1.4],rot0:1},{p:'crate',n:2,r:[3.8,4.5],y:'f',s:[.6,.9]}],ambient:'sparks',
   obs:['laserGate','slideDoor','elecRise','deskBlock','pipeLow'],cre:['crawler','wraith','stalker','mimic'],snd:{wind:0,hum:1,room:.7,spark:1}},
  // ===== BİYOM 5 =====
- mine:{biome:4,len:800,path:{curve:.62,seg:42,stiff:.1,y:-6,dy:10,amp:14,slope:0.72},rail:[1.15,.9,.7],surf:'wood',shell:'rock',R:7.2,
+ mine:{biome:4,len:800,path:{curve:.62,seg:42,stiff:.1,y:-6,dy:10,amp:14,slope:0.72},rail:[1.15,.9,.7],surf:'wood',shell:'rock',R:9.2,sx:1.25,
   env:E({lift:5,lam:2.3,top:c(0x0a0c14),mid:c(0x10141e),hor:c(0x1a2230),sun:[.1,.9,-.2],sunC:c(0xffc890,.3),amS:c(0x5a7090,.26),amG:c(0x33281c,.28),fog:c(0x0a1018,.7),fd:.0130,fk:0,encl:1,exp:1.38,bloom:.6,envI:.45,wet:.3,wx:.35,wxC:[1,.85,.6],wxV:[.2,-.3,0],wxS:.02,ring:0}),
-  tmat:{l:L.CLIFF,t:L.MUD,cov:.55,c:[.55,.58,.66]},scatter:[{p:'mineFrame',n:3,r:[0,0],y:'f',s:[1.45,1.5],even:1,rot0:1},{p:'lantern',n:3,r:[3.4,4.2],y:'c',s:[1,1.2],lamp:[c(0xffa040,9),14],flick:1,off:-.6},{p:'crystal',n:2.4,r:[4.4,5.8],y:'f',s:[.7,1.4],lamp:[c(0x3f9cff,6),11]},{p:'rockDark',n:7,r:[4,6],y:'f',s:[.4,1.2]},{p:'cart',n:1,r:[4.6,5.2],y:'f',s:[.9,1]},{p:'crate',n:1.4,r:[4.2,5.2],y:'f',s:[.7,1]}],
+  tmat:{l:L.CLIFF,t:L.MUD,cov:.55,c:[.55,.58,.66]},scatter:[{p:'mineFrame',n:3,r:[0,0],y:'f',s:[1.75,1.8],even:1,rot0:1},{p:'lantern',n:3,r:[3.4,4.2],y:'c',s:[1,1.2],lamp:[c(0xffa040,9),14],flick:1,off:-.6},{p:'crystal',n:2.4,r:[4.4,5.8],y:'f',s:[.7,1.4],lamp:[c(0x3f9cff,6),11]},{p:'rockDark',n:7,r:[4,6],y:'f',s:[.4,1.2]},{p:'cart',n:1,r:[4.6,5.2],y:'f',s:[.9,1]},{p:'crate',n:1.4,r:[4.2,5.2],y:'f',s:[.7,1]}],
   obs:['rockFall','beamLow','cartBlock','gearCross','fenceLow'],cre:['crawler','wraith','stalker'],snd:{wind:.1,tone:1,room:.9,drip:.7,creak:.4}},
  // ===== BİYOM 6 =====
  village:{biome:5,len:800,path:{curve:.35,seg:52,stiff:.08,y:0,dy:4,amp:19,slope:1},surf:'snow',
