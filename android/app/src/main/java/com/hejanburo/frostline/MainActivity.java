@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
     private void handle(String m, String arg, Reply r) throws Exception {
         switch (m) {
             case "ride": ads.ride("1".equals(arg)); r.done(true, null); break;
+            case "info": r.done(true, new JSONObject().put("debug", BuildConfig.DEBUG).put("heat", heat())); break;
             case "ads": r.done(true, ads.state()); break;
             case "rewarded": ads.rewarded(r); break;
             case "interstitial": ads.interstitial(r); break;
@@ -90,6 +92,23 @@ public class MainActivity extends Activity {
             default: r.done(false, "unknown " + m);
         }
     }
+
+    // Telefon ısınınca oyun haber alır ve yükünü kademeli azaltır (Android 10+)
+    private Object heatWatch;
+    private int heat() { return Build.VERSION.SDK_INT >= 29 ? Math.min(4, getSystemService(PowerManager.class).getCurrentThermalStatus()) : 0; }
+    private void watchHeat(boolean on) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (on && heatWatch == null) {
+            PowerManager.OnThermalStatusChangedListener l = s -> event("heat", Math.min(4, s));
+            heatWatch = l;
+            pm.addThermalStatusListener(l);
+        } else if (!on && heatWatch != null) {
+            pm.removeThermalStatusListener((PowerManager.OnThermalStatusChangedListener) heatWatch);
+            heatWatch = null;
+        }
+    }
+    @Override public void onTrimMemory(int level) { super.onTrimMemory(level); event("mem", level); }
 
     private static String json(Object v) {
         if (v == null) return "null";
@@ -109,8 +128,8 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); event("resume", null); }
+    @Override protected void onPause() { watchHeat(false); web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); watchHeat(true); event("resume", null); }
     @Override protected void onDestroy() { store.close(); ads.close(); WebView w = web; web = null; w.destroy(); super.onDestroy(); }
 
     // Geri tuşu: önce oyun karar verir (duraklat, önceki ekran); ana menüdeyse uygulama arka plana gider

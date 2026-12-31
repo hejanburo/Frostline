@@ -7,7 +7,7 @@ import {clamp,lerp,damp,smooth,rng,noise2,TAU} from '../core/util.js';
 // Vagon: üstü kapalı çelik gövde ve ekibin feneri
 const CFOV=20;// ön koltuktan geniş açı: temel görüş açısına eklenir (derece)
 function trainGeo(){const b=new Builder(),P=(c,m)=>({l:L.METAL,cov:-2,ice:m,c}),hull=P([.16,.19,.25],.25),trim=P([1.5,1.55,1.6],1);
-  b.add(warp(ico(4),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:1.62)]),hull,xf(0,.03,-.85));
+  b.add(warp(ico(3),(x,y,z)=>[x*(.42-.07*Math.max(0,-z)),y>0?y*.23:y*.36,z*(z<0?1.12:1.62)]),hull,xf(0,.03,-.85));
   // gövdeyi çepeçevre dolanan parlak şerit; üstü kapalıdır, içi görünmez
   b.add(tube(Array.from({length:49},(_,i)=>{const a=i/48*TAU,q=Math.sin(a);return[Math.cos(a)*.415,.035,-.85+q*(q<0?1.10:1.60)]}),.030,8),trim);
   const y=.34,z=-1.55;b.add(cyl(10,1,.055,.02),trim,xf(0,y-.05,z));b.add(cyl(10,2,.038,.095),{l:L.SNOW,c:[1.8,1.25,.5],e:.55},xf(0,y-.03,z));b.add(cyl(10,1,v=>.058*(1-v*.8),.045),trim,xf(0,y+.065,z));b.add(cyl(8,1,.016,.2),trim,xf(0,y-.24,z));return b.build().scale(.78,.82,.92)}// ince gövde: geniş açıda manzarayı kapatmaz
@@ -30,7 +30,7 @@ export class Game{
     this.dir.ensure(mode=='menu'||mode=='ride'?0:this.p.d+this.e.q.view+130);this.place(0);this.camera(0,true);this.w.update(this.p.d,0,true);this.enter(true);for(const k in this.e.P.heat?{}:{});this.e.P.danger.value=0;this.e.P.frost.value=0;this.e.P.drops.value=0}
   // Mağazadan alınan başlangıç eşyaları
   useGoods(){const I=S.inv;if(this.mode=='menu'||this.mode=='ride')return;if(I.shield>0){I.shield--;this.p.pw.shield=30;save()}if(I.lamp>0){I.lamp--;this.energy=3;save()}}
-  clear(){if(!this.w)return;for(const v of this.ob.live.values()){v.own&&v.m.geometry.dispose()}this.ob.clear();for(const o of[this.ob.g,this.cre.g,this.it.g,this.hol.g]){this.e.scene.remove(o);o.traverse(x=>x.geometry?.dispose())}for(const k of[this.ob,this.cre,this.it,this.hol])for(const v of Object.values(k))if(v?.isBufferGeometry)v.dispose();this.w.dispose();this.w=null}
+  clear(){if(!this.w)return;for(const v of this.ob.live.values()){v.own&&v.m.geometry.dispose()}this.ob.clear();for(const o of[this.ob.g,this.cre.g,this.it.g,this.hol.g]){this.e.scene.remove(o);o.traverse(x=>{x.geometry?.dispose();x.skeleton?.dispose()})}for(const k of[this.ob,this.cre,this.it,this.hol])for(const v of Object.values(k))if(v?.isBufferGeometry)v.dispose();this.w.dispose();this.w=null}
   input(a){if(this.mode=='menu'||this.pause||this.over)return;if(a=='flare')return this.flare();if(this.kill)return a=='fire'||a=='ok'?this.kill.skip():0;if(this.mode=='ride'||this.intro>.5)return;this.p.input(a)}
   // Özel etkileşim: fener parlaması (enerji kristali harcar) – takipçiyi geri iter, yakın yaratıkları dağıtır
   flare(){if(this.mode=='ride'||this.energy<1||this.p.dead)return this.a.play('uiBack');this.energy--;this.flareT=1;this.a.play('power');this.a.play('shield');this.hol.threat=.1;if(this.hol.st=='chase'){this.hol.t=Math.min(this.hol.t,.8)}for(const r of this.dir.rows)if(r.d>this.p.d&&r.d<this.p.d+42)for(const o of r.obs)if((o.t=='cre')&&!o.hit){o.hit=1;const v=this.ob.live.get(o);if(v){this.ob.smash(o);if(v.c)v.c.g.visible=false;this.ob.drop(v)}o.t='gone';r.obs=r.obs.filter(x=>x!==o);for(let l=o.l;l<o.l+o.w;l++)r.cells[l]=null}
@@ -60,7 +60,9 @@ export class Game{
   // biyom/sahne geçişi
   enter(first){const s=this.w.span(this.p.d);if(s.id!=this.zoneId){this.zoneId=s.id;if(s.b!==undefined&&s.b!==this.biome){const old=this.biome;this.biome=s.b;this.a.setBiome(s.b);this.hol.skin(s.b);this.cre.b=s.b;this.cre.mk.uniforms.uRimC.value.copy(this.hol.m.uniforms.uRimC.value);forge.ensure(s.b);this.keep3(s);this.newM();this.b1=this.p.d;if(this.mode!='menu'){this.st.maxB=Math.max(this.st.maxB,s.b);if(this.mode=='story'){S.chapter=Math.max(S.chapter,s.b);if(!S.set.free||s.b<S.unlocked)S.unlocked=Math.max(S.unlocked,Math.min(12,s.b+1));if(old>=0&&!S.logs.includes(old)){S.logs.push(old);this.ui.log(old)}if(old==11&&s.b==0){S.shards+=1000;setTimeout(()=>this.ui.pop('lap'),4200)}save()}setTimeout(()=>this.ui.chapter(s.b,this.mode),first?900:300);if(!first)this.a.play('bell',0,.5)}}}}
   // bellekte yalnız ilk, şimdiki ve sıradaki bölgenin yaratıkları kalır
-  keep3(s){const k=[0,s.b],q=this.w.spans.find(x=>x.i>s.i&&x.b!==undefined&&x.b!==s.b);if(q)k.push(q.b);if(this.lb!==undefined)k.push(this.lb);this.lb=s.b;this.cre.trim(k);forge.trim(k)}
+  keep3(s){const k=[0,s.b],q=this.w.spans.find(x=>x.i>s.i&&x.b!==undefined&&x.b!==s.b);if(q)k.push(q.b);if(this.lb!==undefined)k.push(this.lb);this.lb=s.b;this.cre.trim(k);forge.trim(k);this.slim(k)}
+  // artık gerekmeyen bölgelerin dekor modellerini bellekten bırak
+  slim(k){const z=new Set(['pass']);for(const b of k)for(const i of BIOMES[b].zones)z.add(i);for(const s of this.w.spans)if(s.d1>this.p.d-60&&s.d0<this.p.d+600)z.add(s.z.id);this.w.trim(z);if(this.warmed)for(const i of[...this.warmed])if(!z.has(i))this.warmed.delete(i)}
   newM(){this.m={shard:0,clean:0,escape:0,over:0,under:0,near:0,relic:0,boss:0,dist:0,pw:0};this.mp={...this.m};this.mact=null;this.mwait=0}
   // Bölgenin yapılmamış ilk üç görevi ekranda durur; şartı dolan her görev sırasını beklemeden tamamlanır. Art arda bitenler, bildirimi okunsun diye aralıklı sayılır
   missions(dt=0){const b=this.biome,L=MIS[b];if(!L||this.mode=='menu'||this.mode=='ride')return;const m=this.m,o=this.mp,c=S.cnt[b]||(S.cnt[b]={});for(const k in m)if(k!='clean'&&m[k]>o[k]){c[k]=(c[k]||0)+m[k]-o[k];o[k]=m[k]}

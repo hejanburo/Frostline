@@ -3,21 +3,21 @@ import * as THREE from '../../vendor/three.module.js';
 import {COMMON,SST,SKY,UBER_V,UBER_F,LITE_F,LAY} from './shaders.js';
 import {noise2,clamp,damp} from '../core/util.js';
 // cap: en yüksek iç piksel sayısı; dyn bunun içinde kare hızına göre küçülür. tex: doku kenarı
-// lite: hafif gölgelendirici (1: kabartmasız, 2: kabartmalı); sh: gölge kaç karede bir çizilir; hi: ayrıntılı model kaç parça (40 m) ileri
+// lite: hafif gölgelendirici (1: kabartmasız, 2: kabartmalı); sh: gölge kaç karede bir çizilir; lod: [yakın model kaç m, orta model kaç m, ekranda en küçük boy]
 const PC={
-  low:{lite:1,cap:.58e6,tex:256,shadow:1024,sh:2,npl:2,ao:0,rays:0,blur:0,msaa:0,view:200,hi:0,parts:.4,props:.5,env:8},
-  medium:{lite:2,cap:.9e6,tex:512,shadow:1024,sh:1,npl:3,ao:0,rays:0,blur:0,msaa:0,view:300,hi:1,parts:.7,props:.75,env:4},
-  high:{cap:1.6e6,tex:512,shadow:2048,sh:1,npl:4,ao:1,rays:1,blur:8,msaa:4,view:420,hi:2,parts:1,props:1,env:2},
-  ultra:{cap:2.6e6,tex:512,shadow:2048,sh:1,npl:6,ao:1,rays:1,blur:10,msaa:4,view:480,hi:2,parts:1.4,props:1.2,env:1}};
+  low:{lite:1,cap:.58e6,tex:256,shadow:1024,sh:2,npl:2,ao:0,rays:0,blur:0,msaa:0,view:200,parts:.4,props:.5,env:8,lod:[24,70,.010]},
+  medium:{lite:2,cap:.9e6,tex:512,shadow:1024,sh:1,npl:3,ao:0,rays:0,blur:0,msaa:0,view:300,parts:.7,props:.75,env:4,lod:[34,110,.007]},
+  high:{cap:1.6e6,tex:512,shadow:2048,sh:1,npl:4,ao:1,rays:1,blur:8,msaa:4,view:420,parts:1,props:1,env:2,lod:[90,220,.003]},
+  ultra:{cap:2.6e6,tex:512,shadow:2048,sh:1,npl:6,ao:1,rays:1,blur:10,msaa:4,view:480,parts:1.4,props:1.2,env:1,lod:[110,260,.002]}};
 // Telefonda her kademe hafif yoldan çizilir; kademeler keskinlik, görüş ve ayrıntıda ayrılır
 const PHONE={
   low:{...PC.low,cap:.42e6,shadow:512,sh:3,view:210,parts:.3,props:.45},
-  medium:{...PC.low,lite:2,cap:.6e6,tex:512,view:250,hi:1,props:.55},
-  high:{...PC.medium,cap:.9e6,sh:2,view:290,parts:.6,props:.65},
-  ultra:{...PC.medium,cap:1.3e6,view:320,props:.8}};
+  medium:{...PC.low,lite:2,cap:.6e6,tex:512,view:250,props:.55,lod:[28,85,.009]},
+  high:{...PC.medium,cap:.9e6,sh:2,view:290,parts:.6,props:.65,lod:[32,100,.008]},
+  ultra:{...PC.medium,cap:1.3e6,view:320,props:.8,lod:[38,130,.006]}};
 // Kare hızı kademeleri. d: çözünürlük, e: gölge/görüş tasarrufu, h: 30 karede sabitle (dalgalanan 40 kare, sabit 30'dan daha takılı görünür)
 const LV=[{d:1,e:0},{d:.86,e:0},{d:.74,e:1},{d:.62,e:1},{d:.52,e:2},{d:.86,e:1,h:1},{d:.7,e:2,h:1},{d:.55,e:2,h:1}];
-const lvKey=n=>'frostline.lv2.'+n,lvGet=n=>{try{return Math.min(LV.length-1,Math.max(0,+localStorage.getItem(lvKey(n))||0))}catch{return 0}},lvSet=(n,v)=>{try{localStorage.setItem(lvKey(n),v)}catch{}};
+const lvKey=n=>'frostline.lv3.'+n,lvGet=n=>{try{return Math.min(LV.length-1,Math.max(0,+localStorage.getItem(lvKey(n))||0))}catch{return 0}},lvSet=(n,v)=>{try{localStorage.setItem(lvKey(n),v)}catch{}};
 const V3=(...a)=>new THREE.Vector3(...a),V4=(...a)=>new THREE.Vector4(...a),C=(...a)=>new THREE.Color(...a);
 export const U={uTime:{value:0},uSunDir:{value:V3(0,.3,-1).normalize()},uSunCol:{value:C(1,1,1)},uAmbS:{value:C(.3,.4,.5)},uAmbG:{value:C(.1,.1,.12)},
   uFogCol:{value:C(.2,.3,.4)},uFogSun:{value:C(0,0,0)},uFogP:{value:V4(.003,0,.02,0)},uNoise:{value:null},uEnv:{value:null},uEnvI:{value:1},
@@ -164,13 +164,17 @@ export class Engine{
   setLv(n){const l=LV[n];this.lv=n;this.dyn=l.d;this.eco=l.e;this.half=!!l.h;this.ad=null;if(this.main)this.view()}
   // Ekranın yenileme aralığı (vs) ölçülür, kareler onun tam katına oturtulur: telefonda en çok 60, zorlanınca sabit 30
   // Aralık, son karelerin alt çeyreğinden bulunur; telefonda bilinen ekran hızlarına oturtulur (tek tük erken gelen kare ölçümü bozmaz)
-  pace(raw){const R=this.rw||(this.rw=[]);if(raw>3&&raw<60)R.push(raw);if(R.length>=45){const v=R.sort((a,b)=>a-b)[11];this.rw=[];this.vs=this.phone?[16.667,11.111,8.333,6.944].reduce((a,b)=>Math.abs(Math.log(b/v))<Math.abs(Math.log(a/v))?b:a):Math.min(16.9,Math.max(4,v))}const v=this.vs;return this.gap=v*(this.half?Math.max(1,Math.floor(34.5/v)):this.phone?Math.max(1,Math.floor(17.2/v)):1)}
+  pace(raw){const R=this.rw||(this.rw=[]);if(raw>3&&raw<60)R.push(raw);if(R.length>=45){const v=R.sort((a,b)=>a-b)[11];this.rw=[];this.vs=this.phone?[16.667,11.111,8.333,6.944].reduce((a,b)=>Math.abs(Math.log(b/v))<Math.abs(Math.log(a/v))?b:a):Math.min(16.9,Math.max(4,v))}const v=this.vs;return this.gap=v*(this.half||this.fps=='30'?Math.max(1,Math.floor(34.5/v)):this.phone?Math.max(1,Math.floor(17.2/v)):1)}
+  // Telefonun ısı uyarısı (0-4): izin verilen en iyi kademe kademeli düşer, soğuyunca kendiliğinden geri çıkar
+  heat(n){this.hot=n}
+  get floor(){return[0,0,1,3,5,6][this.hot||0]||0}
   // Kare hızına göre uyum: yaklaşık her saniye bakılır. Yetişmiyorsa bir (çok geride ise iki) kademe iner; uzun süre rahatsa bir kademe çıkmayı dener.
   // Çıkış tutmazsa sonraki deneme katlanarak ertelenir, böylece görüntü ileri geri oynamaz. Bulunan kademe sonraki açılış için saklanır.
   adapt(ms){const a=this.ad||(this.ad={t:0,n:0,late:0,ok:0,skip:900});if(ms>250){a.t=a.n=a.late=0;return}if(a.skip>0){a.skip-=ms;return}a.t+=ms;a.n++;const G=this.phone?Math.max(this.gap,16.667):this.gap;if(ms>G*1.5)a.late++;if(a.t<1000)return;
+    const top=this.fps=='60'?4:LV.length-1,fl=Math.min(top,this.floor);if(this.lv<fl){this.setLv(this.lv+1);this.ad={t:0,n:0,late:0,ok:0,skip:4000};return}
     const avg=a.t/a.n,g=G,slow=avg>g*1.12||a.late>a.n*.12;a.t=a.n=a.late=0;const now=performance.now();
-    if(slow){a.ok=0;if(++a.bad<2&&avg<g*1.3)return;a.bad=0;if(this.lv<LV.length-1){if(this.up&&now-this.up<9000)this.hold=now+(this.bk=Math.min(600000,(this.bk||30000)*2));this.up=0;this.setLv(Math.min(LV.length-1,this.lv+(avg>g*1.7?2:1)));lvSet(this.qName,this.lv)}}
-    else{a.bad=0;if(++a.ok>=(this.half?20:10)&&this.lv&&now>(this.hold||0)){this.up=now;this.setLv(this.lv-1);lvSet(this.qName,this.lv)}}}
+    if(slow){a.ok=0;if(++a.bad<2&&avg<g*1.3)return;a.bad=0;if(this.lv<top){if(this.up&&now-this.up<9000)this.hold=now+(this.bk=Math.min(600000,(this.bk||30000)*2));this.up=0;this.setLv(Math.min(top,this.lv+(avg>g*1.7?2:1)));lvSet(this.qName,this.lv)}}
+    else{a.bad=0;if(++a.ok>=(this.half?20:10)&&this.lv>fl&&now>(this.hold||0)){this.up=now;this.setLv(this.lv-1);lvSet(this.qName,this.lv)}}}
   // Bağlam kaybından sonra: dokular yeniden yüklenir, ortam ve gölge haritası baştan çizilir
   async restore(){this.envInit=0;this.shInit=0;this.main=null;this.resize();await this.loadTextures();this.lost=0}
   get viewDist(){return this.q.view*(this.eco==2?.72:this.eco?.86:1)}

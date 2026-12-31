@@ -26,6 +26,14 @@ export function warp(s,fn){const p=s.p.slice();for(let i=0;i<p.length;i+=3){cons
 // Kırık kaya/buz: küreyi rastgele düzlemlerle kes + fbm
 export function rockShape(seed,sub=3,cuts=9,rough=.16,freq=1.6,flatB=true){const r=rng(seed),pl=[];for(let i=0;i<cuts;i++){const v=new V(r()*2-1,r()*2-1,r()*2-1).normalize();pl.push([v.x,v.y,v.z,r.range(.5,.86)])}
   return warp(ico(sub),(x,y,z)=>{let s=1;for(const q of pl){const d=x*q[0]+y*q[1]+z*q[2];if(d*s>q[3])s=q[3]/d}const n=1+(fbm3(x*freq+seed,y*freq,z*freq,3,seed)-.45)*rough*2+(noise3(x*6,y*6,z*6,seed)-.5)*rough*.35;s*=n;y*=s;if(flatB&&y<-.35)y=-.35-(y+.35)*.1;return[x*s,y,z*s]})}
+// Uzak model: yakın köşeleri ızgarada birleştirir. Yön ve malzeme ayrı tutulur, böylece keskin kenarlar ve dokular karışmaz
+export function simplify(g,target){const P=g.attributes.position.array,N=g.attributes.normal.array,T=g.attributes.tint.array,M=g.attributes.mat.array,I=g.index.array,nv=P.length/3;if(I.length/3<=target)return g;g.computeBoundingBox();const b=g.boundingBox,S=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z)||1;let best=null;
+  for(const k of[40,32,26,21,17,14,11,9,7,5]){const c=S/k,map=new Map(),id=new Uint32Array(nv),A=[];for(let v=0;v<nv;v++){const o=v*3,ax=Math.abs(N[o]),ay=Math.abs(N[o+1]),az=Math.abs(N[o+2]),d=ax>ay&&ax>az?(N[o]>0?0:1):ay>az?(N[o+1]>0?2:3):N[o+2]>0?4:5;
+      const key=((Math.floor((P[o]-b.min.x)/c)*64+Math.floor((P[o+1]-b.min.y)/c))*64+Math.floor((P[o+2]-b.min.z)/c))*128+d*16+M[v*4];let q=map.get(key);if(q===undefined){map.set(key,q=A.length);A.push([0,0,0,0,0,0,0,0,0,0,0,v])}id[v]=q;const a=A[q];a[0]+=P[o];a[1]+=P[o+1];a[2]+=P[o+2];a[3]+=N[o];a[4]+=N[o+1];a[5]+=N[o+2];for(let i=0;i<4;i++)a[6+i]+=T[v*4+i];a[10]++}
+    const J=[],seen=new Set();for(let i=0;i<I.length;i+=3){const x=id[I[i]],y=id[I[i+1]],z=id[I[i+2]];if(x==y||y==z||x==z)continue;const h=x<y&&x<z?x*1e10+y*1e5+z:y<z?y*1e10+z*1e5+x:z*1e10+x*1e5+y;if(seen.has(h))continue;seen.add(h);J.push(x,y,z)}
+    if(best&&J.length/3<target*.35)break;best=[A,J];if(J.length/3<=target)break}
+  const[A,J]=best,n=A.length,o=new THREE.BufferGeometry(),p=new Float32Array(n*3),m=new Float32Array(n*3),t=new Uint8Array(n*4),w=new Float32Array(n*4);A.forEach((a,i)=>{const l=Math.hypot(a[3],a[4],a[5])||1;for(let k=0;k<3;k++){p[i*3+k]=a[k]/a[10];m[i*3+k]=a[3+k]/l}for(let k=0;k<4;k++){t[i*4+k]=a[6+k]/a[10];w[i*4+k]=M[a[11]*4+k]}});
+  o.setAttribute('position',new THREE.BufferAttribute(p,3));o.setAttribute('normal',new THREE.BufferAttribute(m,3));o.setAttribute('tint',new THREE.BufferAttribute(t,4,true));o.setAttribute('mat',new THREE.BufferAttribute(w,4));o.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(J):new Uint16Array(J),1));o.computeBoundingSphere();return o}
 export class Builder{
   constructor(){this.p=[];this.n=[];this.t=[];this.m=[];this.i=[]}
   add(s,st,mat,o={}){const n=s.p.length/3,P=new Float32Array(n*3),e=mat?mat.elements:null;

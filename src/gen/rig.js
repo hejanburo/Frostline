@@ -8,7 +8,7 @@ export class Rig{
     for(const n of this.names){const d=def[n],b=new THREE.Bone();b.name=n;const p=d.p?def[d.p].at:[0,0,0];b.position.set(d.at[0]-p[0],d.at[1]-p[1],d.at[2]-p[2]);this.b[n]=b;if(d.p)this.b[d.p].add(b);else this.root=b;
       this.seg[n]={seg:[...d.at,...d.to,d.w||1]};this.P[n]=new V(...d.at);this.W[n]=new Q;this.dir[n]=new V(...d.to).sub(new V(...d.at));this.len[n]=this.dir[n].length();this.dir[n].normalize()}
     this.off={};for(const n of this.names)this.off[n]=this.b[n].position.clone();this.X=new V(1,0,0)}
-  mesh(geo,mat){this.root.updateMatrixWorld(true);const m=new THREE.SkinnedMesh(geo,mat);m.add(this.root);m.bind(new THREE.Skeleton(this.names.map(n=>this.b[n])));m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;return m}
+  mesh(geo,mat){this.root.updateMatrixWorld(true);const m=new THREE.SkinnedMesh(geo,mat);m.add(this.root);m.bind(new THREE.Skeleton(this.names.map(n=>this.b[n])));const q=geo.boundingSphere;if(q)m.boundingSphere=new THREE.Sphere(q.center.clone(),q.radius*1.8);else m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;return m}
   place(n){const p=this.def[n].p;if(p)this.P[n].copy(this.off[n]).applyQuaternion(this.W[p]).add(this.P[p]);return this.P[n]}
   rot(n,x,y,z,rel=true){this.place(n);const p=this.def[n].p;this.W[n].setFromEuler(new THREE.Euler(x,y,z,'YXZ'));if(rel&&p)this.W[n].premultiply(this.W[p]);return this}
   aim(n,dir,ref=this.X,refT=ref){this.place(n);basis(ma,this.dir[n],ref);basis(mb,dir,refT);this.W[n].setFromRotationMatrix(mb.multiply(ma.invert()));return this}

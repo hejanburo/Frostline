@@ -24,6 +24,7 @@ try{
   // Ekran kartı olmayan sanal telefon 3B sahnede kapanabildiği için köprü, aynı uygulama içinde boş sayfada denenir
   await cmd('Page.navigate',{url:'https://appassets.androidplatform.net/www/css/style.css'});await sl(4000);
   ok('köprü',await until(`!!window.FrostNative`,20));await ev(N+`window.R={};n.ads.init();return 1`);await sl(6000);ok('çevrimdışı açılışta reklam yok',!(await ev(N+'return n.ads.rewarded')));adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');
+  const inf=await ev(N+`return n.native.call('info')`);ok('ısı bilgisi',inf&&typeof inf.heat=='number'&&inf.debug===true,inf);
   const ads=await until(`(await import('/www/src/core/native.js')).ads.rewarded&&(await import('/www/src/core/native.js')).ads.interstitial`,90);ok('bağlantı gelince test reklamları yüklendi',ads);
   log('mağaza',await ev(N+`return Promise.race([n.native.call('products','["kor_1000"]').then(x=>x,e=>'cevap: '+e.message),new Promise(r=>setTimeout(()=>r('CEVAP YOK'),15000))])`));
   if(ads)for(const[k,f]of[['interstitial','geçiş reklamı'],['rewarded','ödüllü reklam']]){

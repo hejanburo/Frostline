@@ -7,7 +7,9 @@ import {build,defOf,isFlyer,Hound,Flyer} from '../gen/bestiary.js';import {VOICE
 export const KIND={};const FAMS=['lord','hound','crawl','air','beast'],busy=new Map(),wait=new Map();let W=null,wi=0,coarse=1;
 const wake=()=>{if(W)return W;W=[];try{const n=(navigator.hardwareConcurrency||2)>3?2:1;for(let i=0;i<n;i++){const w=new Worker(new URL('../gen/forge.worker.js',import.meta.url),{type:'module'});w.onmessage=e=>{const m=e.data,f=wait.get(m.id);if(!f)return;wait.delete(m.id);if(m.err)return f(null);const g=new THREE.BufferGeometry();for(const k in m.a)g.setAttribute(k,new THREE.BufferAttribute(...m.a[k]));g.setIndex(new THREE.BufferAttribute(m.i,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(m.s[0],m.s[1],m.s[2]),m.s[3]);f(g)};
   w.onerror=e=>{e.preventDefault?.();W=[];for(const[id,f]of[...wait]){wait.delete(id);f(null)}};W.push(w)}}catch{W=[]}return W};
-const one=id=>{if(KIND[id])return Promise.resolve();if(busy.has(id))return busy.get(id);const w=wake(),p=new Promise(r=>{if(!w.length)return r(null);wait.set(id,r);w[wi++%w.length].postMessage({id,k:coarse})}).then(async g=>{if(!g){await new Promise(r=>setTimeout(r,8));g=build(id,coarse)}KIND[id]={geo:g,def:defOf(id)};busy.delete(id)});busy.set(id,p);return p};
+// yol yaratıkları kısa süre ve hareketli görünür: yakalama sahnesindeki baş yaratıktan daha seyrek yontulur
+const kOf=id=>coarse>1&&!id.startsWith('lord')?coarse*1.3:coarse;
+const one=id=>{if(KIND[id])return Promise.resolve();if(busy.has(id))return busy.get(id);const w=wake(),p=new Promise(r=>{if(!w.length)return r(null);wait.set(id,r);w[wi++%w.length].postMessage({id,k:kOf(id)})}).then(async g=>{if(!g){await new Promise(r=>setTimeout(r,8));g=build(id,kOf(id))}KIND[id]={geo:g,def:defOf(id)};busy.delete(id)});busy.set(id,p);return p};
 export const forge={set coarse(v){coarse=v},ready:b=>FAMS.every(f=>KIND[f+b]),
   ensure(b,on){let n=0;return Promise.all(FAMS.map(f=>one(f+b).then(()=>on?.(++n/FAMS.length))))},
   // bellek sınırı: yalnız gereken bölgeler tutulur
