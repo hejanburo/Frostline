@@ -15,7 +15,7 @@ Bekleyenler:
 1. Telefonda hız testi sonucu (Ayarlar > Hız testi > Başlat > Kopyala) ve hâlâ takılma olup olmadığı. Gerçek telefonda ölçüm henüz yok.
 2. AdMob'dan üç kimlik: uygulama, ödüllü reklam, geçiş reklamı. Şu an test reklamları kullanılıyor.
 3. Google Play Console hesabı (kullanıcı açacak) ve orada altı ürün; kimlikleri README'de.
-4. Gizlilik sayfası: geliştirici adı, tarih, iletişim e-postası ve yayın onayı.
+4. Gizlilik sayfası (taslak: `docs/play/gizlilik.html`; mağaza simgesi ve yükleme rehberi de `docs/play` içinde): geliştirici adı, tarih, iletişim e-postası ve yayın onayı.
 5. Gerçek kimliklerle yayın sürümü ve Play'e yükleme.
 
 ## Çalışma notları
